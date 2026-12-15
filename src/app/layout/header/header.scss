@@ -1,0 +1,49 @@
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+
+  min-height: 76px;
+  padding: 1rem 1.75rem;
+
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  h2 {
+    margin: 0;
+    color: #172554;
+    font-size: 1.15rem;
+  }
+
+  p {
+    margin: 0.25rem 0 0;
+    color: #64748b;
+    font-size: 0.8rem;
+  }
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+}
+
+:host ::ng-deep .mobile-menu-button {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .app-header {
+    padding: 1rem;
+  }
+
+  :host ::ng-deep .mobile-menu-button {
+    display: inline-flex;
+  }
+}

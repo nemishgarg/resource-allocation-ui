@@ -1,0 +1,27 @@
+<header class="app-header">
+  <div class="header-left">
+    <p-button
+      icon="pi pi-bars"
+      [text]="true"
+      [rounded]="true"
+      styleClass="mobile-menu-button"
+      ariaLabel="Open navigation"
+      (onClick)="menuClick.emit()"
+    />
+
+    <div>
+      <h2>Workspace</h2>
+      <p>Engineering Resource Allocation</p>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <p-button
+      label="Logout"
+      icon="pi pi-sign-out"
+      [text]="true"
+      severity="secondary"
+      (onClick)="logout()"
+    />
+  </div>
+</header>

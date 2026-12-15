@@ -1,0 +1,20 @@
+<div class="app-shell">
+  <app-sidebar [mobileOpen]="sidebarOpen()" (navigate)="closeSidebar()" />
+
+  @if (sidebarOpen()) {
+    <button
+      type="button"
+      class="sidebar-backdrop"
+      aria-label="Close navigation"
+      (click)="closeSidebar()"
+    ></button>
+  }
+
+  <div class="main-area">
+    <app-header (menuClick)="toggleSidebar()" />
+
+    <main class="page-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

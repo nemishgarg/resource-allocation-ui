@@ -1,0 +1,147 @@
+<div class="login-page">
+  <!-- Left Branding Panel -->
+  <section class="branding-panel">
+    <div class="brand-content">
+      <!-- Branding Label -->
+      <div class="brand-label">
+        <i class="pi pi-sitemap" aria-hidden="true"></i>
+        <span>Engineering Resource Management</span>
+      </div>
+
+      <!-- Main Heading -->
+      <h1>
+        Plan.
+        <span class="allocate-text">Allocate.</span>
+        <span class="grow-text">Grow.</span>
+      </h1>
+
+      <!-- Description -->
+      <p class="brand-description">
+        Smarter resource allocation for higher productivity and better project outcomes.
+      </p>
+
+      <!-- Feature Highlights -->
+      <div class="feature-highlights">
+        <div class="feature">
+          <i class="pi pi-users" aria-hidden="true"></i>
+          <span>Optimize Your Workforce</span>
+        </div>
+
+        <div class="feature">
+          <i class="pi pi-calendar" aria-hidden="true"></i>
+          <span>Plan Projects Efficiently</span>
+        </div>
+
+        <div class="feature">
+          <i class="pi pi-chart-line" aria-hidden="true"></i>
+          <span>Achieve More Together</span>
+        </div>
+      </div>
+
+      <!-- Workforce Planning Illustration -->
+      <div class="illustration-container">
+        <img
+          src="/images/resource-planning-illustration.png"
+          alt="Engineering resource planning and project allocations"
+          class="branding-illustration"
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- Right Login Panel -->
+  <main class="login-panel">
+    <div class="login-container">
+      <!-- Login Heading -->
+      <div class="login-heading">
+        <h2>Welcome Back!</h2>
+        <p>Sign in to access your workspace</p>
+      </div>
+
+      <!-- Login Form -->
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+        <!-- Email Address -->
+        <div class="form-field">
+          <label for="email">Email Address</label>
+
+          <div class="input-wrapper">
+            <i class="pi pi-envelope input-icon" aria-hidden="true"></i>
+
+            <input
+              pInputText
+              id="email"
+              type="email"
+              formControlName="email"
+              placeholder="Email Address"
+              autocomplete="username"
+              class="w-full"
+              [attr.aria-invalid]="
+                loginForm.controls.email.touched && loginForm.controls.email.invalid
+              "
+            />
+          </div>
+
+          @if (loginForm.controls.email.touched && loginForm.controls.email.invalid) {
+            <p-message severity="error" size="small" variant="simple">
+              @if (loginForm.controls.email.hasError('required')) {
+                Email address is required.
+              } @else {
+                Please enter a valid email address.
+              }
+            </p-message>
+          }
+        </div>
+
+        <!-- Password -->
+        <div class="form-field">
+          <label for="password">Password</label>
+
+          <div class="input-wrapper password-wrapper">
+            <i class="pi pi-lock input-icon" aria-hidden="true"></i>
+
+            <p-password
+              inputId="password"
+              formControlName="password"
+              placeholder="Password"
+              autocomplete="current-password"
+              [feedback]="false"
+              [toggleMask]="true"
+              [fluid]="true"
+            />
+          </div>
+
+          @if (loginForm.controls.password.touched && loginForm.controls.password.invalid) {
+            <p-message severity="error" size="small" variant="simple">
+              Password is required.
+            </p-message>
+          }
+        </div>
+
+        @if (errorMessage()) {
+          <p-message severity="error" role="alert" styleClass="w-full mb-3">
+            {{ errorMessage() }}
+          </p-message>
+        }
+
+        <!-- Sign In Button -->
+        <p-button
+          type="submit"
+          label="Sign In"
+          icon="pi pi-arrow-right"
+          iconPos="right"
+          styleClass="w-full login-button"
+          [loading]="loading()"
+          [disabled]="loading()"
+        />
+      </form>
+
+      <!-- Divider -->
+      <div class="login-divider">
+        <span>or</span>
+      </div>
+
+      <!-- Administrator Assistance -->
+      <div class="access-help">Contact your administrator for access.</div>
+    </div>
+  </main>
+</div>

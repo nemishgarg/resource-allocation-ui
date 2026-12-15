@@ -1,0 +1,315 @@
+<div class="dashboard-page">
+  <!-- Dashboard Heading -->
+  <div class="dashboard-heading">
+    <div>
+      <span class="page-eyebrow">CAPACITY PLANNING</span>
+
+      <h1>Dashboard Overview</h1>
+
+      <p>Monitor resource utilization, staffing gaps, and upcoming project risks.</p>
+    </div>
+
+    <div class="dashboard-filters">
+      <div class="filter-field">
+        <label for="evaluationDate">Capacity Snapshot</label>
+
+        <p-datepicker
+          inputId="evaluationDate"
+          [ngModel]="evaluationDate()"
+          (ngModelChange)="onDateChange($event)"
+          dateFormat="dd M yy"
+          [showIcon]="true"
+          [readonlyInput]="true"
+          appendTo="body"
+        />
+      </div>
+
+      <p-button
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        ariaLabel="Refresh dashboard"
+        [loading]="loading()"
+        (onClick)="loadDashboard()"
+      />
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <p-message severity="error" styleClass="w-full mb-4">
+      {{ errorMessage() }}
+    </p-message>
+  }
+
+  <!-- Summary Cards -->
+  <section class="overview-grid" aria-label="Capacity overview">
+    @if (loading() && !overview()) {
+      @for (item of [1, 2, 3, 4, 5]; track item) {
+        <p-skeleton height="150px" borderRadius="16px" />
+      }
+    } @else {
+      <div class="metric-card metric-danger">
+        <div class="metric-icon">
+          <i class="pi pi-exclamation-triangle"></i>
+        </div>
+
+        <span class="metric-label">Understaffed Projects</span>
+
+        <strong class="metric-value">
+          {{ overview()?.understaffedProjects ?? 0 }}
+        </strong>
+
+        <span class="metric-caption"> Projects requiring resources </span>
+      </div>
+
+      <div class="metric-card metric-warning">
+        <div class="metric-icon">
+          <i class="pi pi-chart-line"></i>
+        </div>
+
+        <span class="metric-label">Overstaffed Projects</span>
+
+        <strong class="metric-value">
+          {{ overview()?.overstaffedProjects ?? 0 }}
+        </strong>
+
+        <span class="metric-caption"> Projects above planned capacity </span>
+      </div>
+
+      <div class="metric-card metric-success">
+        <div class="metric-icon">
+          <i class="pi pi-users"></i>
+        </div>
+
+        <span class="metric-label">Available Employees</span>
+
+        <strong class="metric-value">
+          {{ overview()?.availableEmployees ?? 0 }}
+        </strong>
+
+        <span class="metric-caption"> Employees with free capacity </span>
+      </div>
+
+      <div class="metric-card metric-primary">
+        <div class="metric-icon">
+          <i class="pi pi-check-circle"></i>
+        </div>
+
+        <span class="metric-label">Fully Allocated</span>
+
+        <strong class="metric-value">
+          {{ overview()?.fullyAllocatedEmployees ?? 0 }}
+        </strong>
+
+        <span class="metric-caption"> Employees at 100% utilization </span>
+      </div>
+
+      <div class="metric-card metric-indigo">
+        <div class="metric-icon">
+          <i class="pi pi-chart-bar"></i>
+        </div>
+
+        <span class="metric-label">Available Capacity</span>
+
+        <strong class="metric-value">
+          {{ availableFte() | number: '1.1-1' }}
+          <small>FTE</small>
+        </strong>
+
+        <span class="metric-caption"> Total unallocated capacity </span>
+      </div>
+    }
+  </section>
+
+  <!-- Project Staffing Status -->
+  <section class="dashboard-section">
+    <div class="section-heading">
+      <div>
+        <h2>Project Staffing Health</h2>
+        <p>Current staffing status and upcoming risks</p>
+      </div>
+    </div>
+
+    <div class="project-grid">
+      @for (project of projectStatuses(); track project.projectId) {
+        <div class="project-card">
+          <div class="project-card-header">
+            <span class="project-code">
+              {{ project.projectCode }}
+            </span>
+
+            <p-tag
+              [value]="getStaffingLabel(project.staffingStatus)"
+              [severity]="getStaffingSeverity(project.staffingStatus)"
+            />
+          </div>
+
+          <h3>{{ project.projectName }}</h3>
+
+          <div class="project-capacity">
+            <div>
+              <span>Required</span>
+              <strong>{{ project.requiredCapacity }}%</strong>
+            </div>
+
+            <div>
+              <span>Allocated</span>
+              <strong>{{ project.allocatedCapacity }}%</strong>
+            </div>
+          </div>
+
+          <div class="project-risk">
+            <i class="pi pi-calendar-clock"></i>
+
+            @if (project.nextStaffingRiskDate) {
+              <span>
+                Next staffing risk:
+                <strong>
+                  {{ project.nextStaffingRiskDate | date: 'dd MMM yyyy' }}
+                </strong>
+              </span>
+            } @else {
+              <span>No upcoming risk identified</span>
+            }
+          </div>
+        </div>
+      } @empty {
+        <div class="empty-state">
+          <i class="pi pi-briefcase"></i>
+          <p>No projects found for the selected date.</p>
+        </div>
+      }
+    </div>
+  </section>
+
+  <!-- Staffing Gaps -->
+  <section class="dashboard-section">
+    <div class="section-heading">
+      <div>
+        <h2>Staffing Gaps</h2>
+        <p>Skill-wise resource shortages on the selected date</p>
+      </div>
+    </div>
+
+    <p-table
+      [value]="staffingGaps()"
+      [paginator]="true"
+      [rows]="5"
+      [rowsPerPageOptions]="[5, 10, 20]"
+      [tableStyle]="{ 'min-width': '650px' }"
+      styleClass="p-datatable-striped"
+    >
+      <ng-template #header>
+        <tr>
+          <th>Project</th>
+          <th>Skill</th>
+          <th>Required</th>
+          <th>Allocated</th>
+          <th>Gap</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-gap>
+        <tr>
+          <td>
+            <div class="table-primary">
+              {{ gap.projectName }}
+            </div>
+
+            <small class="table-secondary">
+              {{ gap.projectCode }}
+            </small>
+          </td>
+
+          <td>{{ gap.skillName }}</td>
+          <td>{{ gap.requiredCapacity }}%</td>
+          <td>{{ gap.allocatedCapacity }}%</td>
+
+          <td>
+            <p-tag [value]="gap.gapCapacity + '% shortage'" severity="danger" />
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="5" class="text-center p-5">No staffing gaps found for the selected date.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </section>
+
+  <!-- Upcoming Risks -->
+  <section class="dashboard-section">
+    <div class="section-heading">
+      <div>
+        <h2>Upcoming Staffing Risks</h2>
+        <p>Potential shortages requiring advance planning</p>
+      </div>
+
+      <div class="risk-filter">
+        <label for="riskHorizon">Planning Horizon</label>
+
+        <p-select
+          inputId="riskHorizon"
+          [options]="horizonOptions"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="horizonDays()"
+          (ngModelChange)="onHorizonChange($event)"
+        />
+      </div>
+    </div>
+
+    <p-table
+      [value]="upcomingRisks()"
+      [loading]="risksLoading()"
+      [paginator]="true"
+      [rows]="5"
+      [rowsPerPageOptions]="[5, 10, 20]"
+      [tableStyle]="{ 'min-width': '650px' }"
+      styleClass="p-datatable-striped"
+    >
+      <ng-template #header>
+        <tr>
+          <th>Project</th>
+          <th>Skill</th>
+          <th>Risk Date</th>
+          <th>Expected Gap</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-risk>
+        <tr>
+          <td>
+            <div class="table-primary">
+              {{ risk.projectName }}
+            </div>
+
+            <small class="table-secondary">
+              {{ risk.projectCode }}
+            </small>
+          </td>
+
+          <td>{{ risk.skillName }}</td>
+
+          <td>
+            {{ risk.shortageDate | date: 'dd MMM yyyy' }}
+          </td>
+
+          <td>
+            <p-tag [value]="risk.gapCapacity + '% shortage'" severity="warn" />
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="4" class="text-center p-5">
+            No upcoming staffing risks within the selected horizon.
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </section>
+</div>

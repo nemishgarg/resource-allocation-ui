@@ -1,0 +1,100 @@
+.app-shell {
+  display: flex;
+  min-height: 100dvh;
+  background: var(--p-surface-50);
+}
+
+.main-area {
+  flex: 1;
+  min-width: 0;
+  margin-left: 260px;
+}
+
+.page-content {
+  padding: 1.75rem;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .main-area {
+    margin-left: 0;
+  }
+
+  .page-content {
+    padding: 1rem;
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    border: 0;
+    background: rgba(15, 23, 42, 0.45);
+  }
+}
+
+/* Premium application entrance */
+
+@media (min-width: 1025px) {
+  app-sidebar {
+    display: block;
+    animation: sidebar-enter 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+app-header {
+  display: block;
+  animation: header-enter 450ms cubic-bezier(0.22, 1, 0.36, 1) 100ms both;
+}
+
+.page-content {
+  animation: content-enter 550ms cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+}
+
+@keyframes sidebar-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes header-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  app-sidebar,
+  app-header,
+  .page-content {
+    animation: none;
+  }
+}

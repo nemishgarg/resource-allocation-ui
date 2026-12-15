@@ -1,0 +1,32 @@
+<aside class="sidebar" [class.mobile-open]="mobileOpen()">
+  <div class="sidebar-brand">
+    <div class="brand-icon">
+      <i class="pi pi-sitemap"></i>
+    </div>
+
+    <div class="brand-text">
+      <strong>Resource Management</strong>
+      <span>Capacity Planning</span>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav" aria-label="Main navigation">
+    <span class="nav-heading">WORKSPACE</span>
+
+    @for (item of menuItems(); track item.route) {
+      <a
+        [routerLink]="item.route"
+        routerLinkActive="active"
+        class="nav-item"
+        (click)="navigate.emit()"
+      >
+        <i [class]="item.icon"></i>
+        <span>{{ item.label }}</span>
+      </a>
+    }
+  </nav>
+
+  <div class="sidebar-footer">
+    <span>Engineering Capacity Planning</span>
+  </div>
+</aside>

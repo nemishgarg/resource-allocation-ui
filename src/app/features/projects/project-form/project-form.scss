@@ -1,0 +1,258 @@
+:host {
+  display: block;
+}
+
+.project-form-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding-bottom: 2rem;
+  animation: page-enter 400ms ease-out;
+}
+
+.page-header {
+  margin-bottom: 2rem;
+
+  h1 {
+    margin: 1rem 0 0;
+    font-size: clamp(1.65rem, 3vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--p-text-color);
+  }
+
+  p {
+    margin: 0.6rem 0 0;
+    color: var(--p-text-muted-color);
+    font-size: 0.9rem;
+  }
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--p-primary-color);
+  text-decoration: none;
+  font-size: 0.85rem;
+  font-weight: 600;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.project-code {
+  display: inline-block;
+  margin-top: 0.6rem;
+  color: var(--p-primary-color);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.form-card {
+  padding: 2rem;
+  margin-bottom: 1.5rem;
+  background: var(--p-content-background);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 1rem;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 650;
+    color: var(--p-text-color);
+  }
+
+  p {
+    margin: 0.4rem 0 0;
+    color: var(--p-text-muted-color);
+    font-size: 0.85rem;
+  }
+}
+
+.section-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 0.8rem;
+  background: var(--p-primary-50);
+  color: var(--p-primary-color);
+  font-size: 1.15rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+
+  label {
+    color: var(--p-text-color);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  input,
+  textarea {
+    width: 100%;
+  }
+
+  textarea {
+    resize: vertical;
+  }
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.required {
+  color: var(--p-red-500);
+}
+
+.field-error {
+  color: var(--p-red-500);
+  font-size: 0.75rem;
+}
+
+.field-hint {
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.requirements-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.heading-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.requirements-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.requirement-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.75rem;
+}
+
+.requirement-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  margin-top: 1.65rem;
+  border-radius: 50%;
+  background: var(--p-content-hover-background);
+  color: var(--p-text-muted-color);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.skill-field {
+  flex: 2;
+}
+
+.capacity-field {
+  flex: 1;
+}
+
+.capacity-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+  color: var(--p-text-muted-color);
+  font-size: 0.8rem;
+  line-height: 1.5;
+
+  i {
+    color: var(--p-primary-color);
+  }
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
+}
+
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .form-card {
+    padding: 1.25rem;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .requirement-row {
+    flex-wrap: wrap;
+  }
+
+  .skill-field,
+  .capacity-field {
+    flex: 1 1 100%;
+  }
+
+  .requirements-heading {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-form-page {
+    animation: none;
+  }
+}

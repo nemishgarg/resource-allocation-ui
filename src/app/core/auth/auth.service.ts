@@ -1,15 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, shareReplay, tap, throwError } from 'rxjs';
-
 import { environment } from '../../../enviroments/environment';
 import { AuthResponse, LoginRequest, UserRole } from './auth.models';
+import { CurrentUserService } from './current-user.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly currentUserService = inject(CurrentUserService);
 
   private readonly apiUrl = `${environment.apiUrl}/auth`;
 
@@ -32,7 +33,12 @@ export class AuthService {
   login(request: LoginRequest): Observable<AuthResponse> {
     return this.http
       .post<AuthResponse>(`${this.apiUrl}/login`, request, { withCredentials: true })
-      .pipe(tap((response) => this.setAuthState(response)));
+      .pipe(
+        tap((response) => {
+          this.currentUserService.clearCurrentUser();
+          this.setAuthState(response);
+        }),
+      );
   }
 
   refreshToken(): Observable<AuthResponse> {
@@ -67,6 +73,7 @@ export class AuthService {
   clearAuthState(): void {
     this.accessTokenState.set(null);
     this.rolesState.set([]);
+    this.currentUserService.clearCurrentUser();
   }
 
   private setAuthState(response: AuthResponse): void {

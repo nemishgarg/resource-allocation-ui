@@ -1,1 +1,158 @@
-<p>projects works!</p>
+<section class="projects-page">
+  <div class="page-header">
+    <div class="page-heading">
+      <span class="eyebrow">RESOURCE MANAGEMENT</span>
+
+      <h1>Projects</h1>
+
+      <p>Explore projects, track their progress, and manage resource planning.</p>
+    </div>
+
+    @if (canCreateProject()) {
+      <p-button label="Create Project" icon="pi pi-plus" routerLink="/projects/new" />
+    }
+  </div>
+
+  @if (errorMessage()) {
+    <p-message severity="error" [text]="errorMessage()!" />
+
+    <p-button
+      label="Retry"
+      icon="pi pi-refresh"
+      severity="secondary"
+      [outlined]="true"
+      (onClick)="loadProjects()"
+    />
+  }
+
+  <div class="projects-card">
+    <div class="card-header">
+      <div>
+        <h2>All Projects</h2>
+
+        <p>View and explore projects across your organization.</p>
+      </div>
+
+      <span class="project-count"> {{ totalRecords() }} Projects </span>
+    </div>
+
+    <p-table
+      [value]="projects()"
+      [lazy]="true"
+      [paginator]="true"
+      [rows]="pageSize()"
+      [first]="currentPage() * pageSize()"
+      [totalRecords]="totalRecords()"
+      [rowsPerPageOptions]="pageSizeOptions"
+      [loading]="loading()"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} projects"
+      [tableStyle]="{ 'min-width': '750px' }"
+      [paginatorDropdownAppendTo]="'body'"
+      (onPage)="onPageChange($event)"
+    >
+      <ng-template #header>
+        <tr>
+          <th>Project Code</th>
+          <th>Project Name</th>
+          <th>Owner</th>
+          <th>Status</th>
+          <th>Target End Date</th>
+          <th class="action-column">Actions</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-project>
+        <tr
+          class="project-row"
+          (dblclick)="viewProject(project.id)"
+          title="Double-click to view project details"
+        >
+          <td>
+            <a
+              class="project-code project-link"
+              [routerLink]="['/projects', project.id]"
+              [attr.aria-label]="'View details for ' + project.projectCode"
+            >
+              {{ project.projectCode }}
+            </a>
+          </td>
+
+          <td>
+            <a
+              class="project-name project-link"
+              [routerLink]="['/projects', project.id]"
+              (click)="$event.stopPropagation()"
+            >
+              {{ project.name }}
+            </a>
+          </td>
+
+          <td>
+            <span class="owner-name">
+              {{ project.ownerName }}
+            </span>
+          </td>
+
+          <td>
+            <p-tag
+              [value]="getStatusLabel(project.status)"
+              [severity]="getStatusSeverity(project.status)"
+              [rounded]="true"
+            />
+          </td>
+
+          <td>
+            @if (project.targetEndDate) {
+              {{ project.targetEndDate | date: 'dd MMM yyyy' : 'UTC' }}
+            } @else {
+              <span class="muted-text"> Not specified </span>
+            }
+          </td>
+
+          <td class="action-column">
+            <div class="row-actions">
+              <p-button
+                icon="pi pi-eye"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                ariaLabel="View project details"
+                pTooltip="View project details"
+                tooltipPosition="top"
+                (onClick)="viewProject(project.id)"
+              />
+
+              @if (canEditProject(project)) {
+                <p-button
+                  icon="pi pi-pencil"
+                  severity="secondary"
+                  [text]="true"
+                  [rounded]="true"
+                  ariaLabel="Edit project"
+                  pTooltip="Edit project"
+                  tooltipPosition="top"
+                  (onClick)="editProject(project.id)"
+                />
+              }
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <i class="pi pi-folder-open"></i>
+
+              <h3>No projects found</h3>
+
+              <p>Projects will appear here once they are created.</p>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>

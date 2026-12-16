@@ -1,0 +1,316 @@
+<section class="project-form-page">
+  <header class="page-header">
+    <div>
+      <a [routerLink]="cancelRoute()" class="back-link">
+        <i class="pi pi-arrow-left"></i>
+        {{ isEditMode() ? 'Back to Project Details' : 'Back to Projects' }}
+      </a>
+
+      <h1>
+        {{ isEditMode() ? 'Edit Project' : 'Create Project' }}
+      </h1>
+
+      @if (isEditMode() && project(); as p) {
+        <span class="project-code">
+          {{ p.projectCode }}
+        </span>
+      }
+
+      <p>
+        {{
+          isEditMode()
+            ? 'Update project information, ownership, and resource requirements.'
+            : 'Define project information, ownership, and resource requirements.'
+        }}
+      </p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="error-container">
+      <p-message severity="error" [text]="errorMessage()!" />
+
+      @if (!project() && !loading()) {
+        <p-button
+          label="Retry"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="retryLoading()"
+        />
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="form-card">
+      <p-skeleton height="2rem" width="40%" />
+      <p-skeleton height="3rem" styleClass="mt-4" />
+      <p-skeleton height="3rem" styleClass="mt-4" />
+      <p-skeleton height="3rem" styleClass="mt-4" />
+    </div>
+  } @else if (!isEditMode() || (project() && canEdit())) {
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <!-- PROJECT INFORMATION -->
+
+      <div class="form-card">
+        <div class="section-heading">
+          <div class="section-icon">
+            <i class="pi pi-briefcase"></i>
+          </div>
+
+          <div>
+            <h2>Project Information</h2>
+            <p>
+              {{
+                isEditMode()
+                  ? 'Update the details of this project.'
+                  : 'Enter the basic details of your project.'
+              }}
+            </p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <!-- PROJECT NAME -->
+
+          <div class="form-field full-width">
+            <label for="projectName"> Project Name <span class="required">*</span> </label>
+
+            <input
+              pInputText
+              id="projectName"
+              formControlName="name"
+              placeholder="Enter project name"
+              maxlength="255"
+            />
+
+            @if (form.controls.name.invalid && form.controls.name.touched) {
+              <small class="field-error"> Enter a valid project name. </small>
+            }
+          </div>
+
+          <!-- DESCRIPTION -->
+
+          <div class="form-field full-width">
+            <label for="description">Description</label>
+
+            <textarea
+              pTextarea
+              id="description"
+              formControlName="description"
+              rows="4"
+              placeholder="Describe the project objectives"
+            ></textarea>
+          </div>
+
+          <!-- START DATE -->
+
+          <div class="form-field">
+            <label for="startDate"> Start Date <span class="required">*</span> </label>
+
+            <p-datepicker
+              inputId="startDate"
+              formControlName="startDate"
+              dateFormat="dd M yy"
+              [showIcon]="true"
+              [showButtonBar]="true"
+              [fluid]="true"
+              appendTo="body"
+            />
+
+            @if (isEditMode() && project()?.status !== 'PLANNED') {
+              <small class="field-hint"> Start date cannot be changed after planning. </small>
+            }
+
+            @if (form.controls.startDate.invalid && form.controls.startDate.touched) {
+              <small class="field-error"> Start date is required. </small>
+            }
+          </div>
+
+          <!-- TARGET END DATE -->
+
+          <div class="form-field">
+            <label for="targetEndDate"> Target End Date </label>
+
+            <p-datepicker
+              inputId="targetEndDate"
+              formControlName="targetEndDate"
+              dateFormat="dd M yy"
+              [showIcon]="true"
+              [showButtonBar]="true"
+              [minDate]="form.controls.startDate.value ?? undefined"
+              [fluid]="true"
+              appendTo="body"
+            />
+          </div>
+
+          <!-- PROJECT OWNER -->
+
+          <div class="form-field full-width">
+            <label for="ownerId"> Project Owner <span class="required">*</span> </label>
+
+            <p-select
+              inputId="ownerId"
+              formControlName="ownerId"
+              [options]="owners()"
+              optionLabel="fullName"
+              optionValue="id"
+              placeholder="Select project owner"
+              [filter]="true"
+              filterBy="fullName,employeeCode"
+              [showClear]="true"
+              [fluid]="true"
+              appendTo="body"
+            />
+
+            @if (form.controls.ownerId.invalid && form.controls.ownerId.touched) {
+              <small class="field-error"> Please select a project owner. </small>
+            }
+          </div>
+
+          <!-- STATUS: EDIT ONLY -->
+
+          @if (isEditMode()) {
+            <div class="form-field full-width">
+              <label for="projectStatus"> Project Status <span class="required">*</span> </label>
+
+              <p-select
+                inputId="projectStatus"
+                formControlName="status"
+                [options]="statusOptions"
+                optionLabel="label"
+                optionValue="value"
+                [fluid]="true"
+                appendTo="body"
+              />
+
+              @if (isTerminalStatus()) {
+                <small class="field-hint">
+                  Completed or cancelled projects cannot be reopened.
+                </small>
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- RESOURCE REQUIREMENTS -->
+
+      <div class="form-card">
+        <div class="section-heading requirements-heading">
+          <div class="heading-left">
+            <div class="section-icon">
+              <i class="pi pi-users"></i>
+            </div>
+
+            <div>
+              <h2>Resource Requirements</h2>
+              <p>Specify the skills and capacity required.</p>
+            </div>
+          </div>
+
+          <p-button
+            label="Add Skill"
+            icon="pi pi-plus"
+            severity="secondary"
+            [outlined]="true"
+            [disabled]="!canAddSkill()"
+            (onClick)="addRequirement()"
+          />
+        </div>
+
+        <div formArrayName="requirements" class="requirements-list">
+          @for (requirement of requirements.controls; track requirement; let i = $index) {
+            <div class="requirement-row" [formGroupName]="i">
+              <div class="requirement-number">
+                {{ i + 1 }}
+              </div>
+
+              <!-- SKILL -->
+
+              <div class="form-field skill-field">
+                <label [for]="'skill-' + i"> Skill <span class="required">*</span> </label>
+
+                <p-select
+                  [inputId]="'skill-' + i"
+                  formControlName="skillId"
+                  [options]="getAvailableSkills(i)"
+                  optionLabel="name"
+                  optionValue="id"
+                  placeholder="Select skill"
+                  [fluid]="true"
+                  appendTo="body"
+                  (onChange)="onSkillChange()"
+                />
+
+                @if (requirement.get('skillId')?.invalid && requirement.get('skillId')?.touched) {
+                  <small class="field-error"> Skill is required. </small>
+                }
+              </div>
+
+              <!-- CAPACITY -->
+
+              <div class="form-field capacity-field">
+                <label [for]="'capacity-' + i"> Required Capacity (%) </label>
+
+                <p-inputnumber
+                  [inputId]="'capacity-' + i"
+                  formControlName="requiredCapacityPercentage"
+                  [min]="1"
+                  [maxFractionDigits]="0"
+                  suffix="%"
+                  [fluid]="true"
+                />
+
+                @if (
+                  requirement.get('requiredCapacityPercentage')?.invalid &&
+                  requirement.get('requiredCapacityPercentage')?.touched
+                ) {
+                  <small class="field-error"> Enter a whole number of at least 1%. </small>
+                }
+              </div>
+
+              <!-- REMOVE -->
+
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                [text]="true"
+                [rounded]="true"
+                ariaLabel="Remove skill"
+                [disabled]="requirements.length === 1 || submitting()"
+                (onClick)="removeRequirement(i)"
+              />
+            </div>
+          }
+        </div>
+
+        <p class="capacity-hint">
+          <i class="pi pi-info-circle"></i>
+          100% represents one full-time equivalent (FTE). Enter 200% for two FTEs.
+        </p>
+      </div>
+
+      <!-- ACTIONS -->
+
+      <div class="form-actions">
+        <p-button
+          label="Cancel"
+          severity="secondary"
+          [outlined]="true"
+          [routerLink]="cancelRoute()"
+          [disabled]="submitting()"
+        />
+
+        <p-button
+          type="submit"
+          [label]="isEditMode() ? 'Save Changes' : 'Create Project'"
+          icon="pi pi-check"
+          [loading]="submitting()"
+          [disabled]="loading() || submitting() || !owners().length || !skills().length"
+        />
+      </div>
+    </form>
+  }
+</section>

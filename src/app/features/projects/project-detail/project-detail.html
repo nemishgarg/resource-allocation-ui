@@ -1,0 +1,191 @@
+<section class="project-detail-page">
+  <header class="page-header">
+    <div>
+      <a routerLink="/projects" class="back-link">
+        <i class="pi pi-arrow-left"></i>
+        Back to Projects
+      </a>
+
+      @if (project(); as p) {
+        <div class="title-row">
+          <div>
+            <span class="eyebrow">
+              {{ p.projectCode }}
+            </span>
+
+            <h1>{{ p.name }}</h1>
+          </div>
+
+          <p-tag
+            [value]="getStatusLabel(p.status)"
+            [severity]="getStatusSeverity(p.status)"
+            [rounded]="true"
+          />
+        </div>
+
+        <p>View project information and resource requirements.</p>
+      } @else {
+        <h1>Project Details</h1>
+      }
+    </div>
+
+    @if (project() && canEdit()) {
+      <p-button label="Edit Project" icon="pi pi-pencil" (onClick)="editProject()" />
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="detail-card">
+      <p-skeleton width="35%" height="2rem" />
+      <p-skeleton width="100%" height="1.5rem" styleClass="mt-4" />
+      <p-skeleton width="80%" height="1.5rem" styleClass="mt-4" />
+      <p-skeleton width="60%" height="1.5rem" styleClass="mt-4" />
+    </div>
+  } @else if (errorMessage()) {
+    <div class="error-state">
+      <p-message severity="error" [text]="errorMessage()!" />
+
+      @if (!notFound()) {
+        <p-button
+          label="Retry"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="retry()"
+        />
+      }
+
+      <p-button
+        label="Back to Projects"
+        severity="secondary"
+        [text]="true"
+        routerLink="/projects"
+      />
+    </div>
+  } @else if (project(); as p) {
+    <!-- PROJECT OVERVIEW -->
+
+    <div class="detail-card">
+      <div class="section-heading">
+        <div class="section-icon">
+          <i class="pi pi-briefcase"></i>
+        </div>
+
+        <div>
+          <h2>Project Overview</h2>
+          <p>General project information and ownership.</p>
+        </div>
+      </div>
+
+      <div class="details-grid">
+        <div class="detail-field">
+          <span class="field-label">Project Code</span>
+          <span class="field-value">{{ p.projectCode }}</span>
+        </div>
+
+        <div class="detail-field">
+          <span class="field-label">Project Owner</span>
+          <span class="field-value">{{ p.ownerName }}</span>
+        </div>
+
+        <div class="detail-field">
+          <span class="field-label">Start Date</span>
+          <span class="field-value">
+            {{ p.startDate | date: 'dd MMM yyyy' : 'UTC' }}
+          </span>
+        </div>
+
+        <div class="detail-field">
+          <span class="field-label">Target End Date</span>
+
+          <span class="field-value">
+            @if (p.targetEndDate) {
+              {{ p.targetEndDate | date: 'dd MMM yyyy' : 'UTC' }}
+            } @else {
+              Not specified
+            }
+          </span>
+        </div>
+
+        <div class="detail-field description-field full-width">
+          <span class="field-label">Description</span>
+
+          <span class="field-value description-text">
+            {{ p.description || 'No description provided.' }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RESOURCE REQUIREMENTS -->
+
+    <div class="detail-card">
+      <div class="section-heading">
+        <div class="section-icon">
+          <i class="pi pi-users"></i>
+        </div>
+
+        <div>
+          <h2>Resource Requirements</h2>
+          <p>Skill-wise capacity requirements for this project.</p>
+        </div>
+      </div>
+
+      <div class="capacity-summary">
+        <div class="summary-item">
+          <span class="summary-label"> Required Skills </span>
+
+          <strong>
+            {{ p.requirements.length }}
+          </strong>
+        </div>
+
+        <div class="summary-item">
+          <span class="summary-label"> Total Required Capacity </span>
+
+          <strong> {{ totalRequiredCapacity() }}% </strong>
+        </div>
+
+        <div class="summary-item">
+          <span class="summary-label"> Required FTE </span>
+
+          <strong>
+            {{ totalRequiredFte() | number: '1.1-2' }}
+          </strong>
+        </div>
+      </div>
+
+      <p-table [value]="p.requirements" [tableStyle]="{ 'min-width': '480px' }">
+        <ng-template #header>
+          <tr>
+            <th>Skill</th>
+            <th>Required Capacity</th>
+            <th>Required FTE</th>
+          </tr>
+        </ng-template>
+
+        <ng-template #body let-requirement>
+          <tr>
+            <td>
+              <span class="skill-name">
+                {{ requirement.skillName }}
+              </span>
+            </td>
+
+            <td>{{ requirement.requiredCapacityPercentage }}%</td>
+
+            <td>
+              {{ requirement.requiredCapacityPercentage / 100 | number: '1.1-2' }}
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template #emptymessage>
+          <tr>
+            <td colspan="3">No resource requirements available.</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </div>
+  }
+</section>

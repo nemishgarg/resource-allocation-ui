@@ -80,4 +80,8 @@ export class AuthService {
     this.accessTokenState.set(response.accessToken);
     this.rolesState.set(response.roles);
   }
+
+  updateCurrentUserRoles(roles: UserRole[]): void {
+    this.rolesState.set(roles);
+  }
 }

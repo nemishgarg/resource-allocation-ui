@@ -1,0 +1,222 @@
+<section class="employee-form-page">
+  <header class="page-header">
+    <a [routerLink]="cancelRoute()" class="back-link">
+      <i class="pi pi-arrow-left"></i>
+      {{ isEditMode() ? 'Back to Employee Details' : 'Back to Employees' }}
+    </a>
+
+    <h1>{{ isEditMode() ? 'Edit Employee' : 'Create Employee' }}</h1>
+
+    @if (isEditMode() && employee(); as e) {
+      <span class="employee-code">{{ e.employeeCode }}</span>
+    }
+
+    <p>
+      {{
+        isEditMode()
+          ? 'Update employee information, designation, manager, and skills.'
+          : 'Enter employee information and assign organizational details.'
+      }}
+    </p>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="error-container">
+      <p-message severity="error" [text]="errorMessage()!" />
+
+      @if (!loading() && authService.isAdmin() && (!isEditMode() || !employee())) {
+        <p-button
+          label="Retry"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="retryLoading()"
+        />
+      }
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="form-card">
+      <p-skeleton width="40%" height="2rem" />
+      <p-skeleton height="3rem" styleClass="mt-4" />
+      <p-skeleton height="3rem" styleClass="mt-4" />
+      <p-skeleton height="3rem" styleClass="mt-4" />
+    </div>
+  } @else if (authService.isAdmin() && (!isEditMode() || employee())) {
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <div class="form-card">
+        <div class="section-heading">
+          <div class="section-icon">
+            <i class="pi pi-id-card"></i>
+          </div>
+
+          <div>
+            <h2>Employee Information</h2>
+            <p>Basic employee and account information.</p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="firstName"> First Name <span class="required">*</span> </label>
+
+            <input
+              pInputText
+              id="firstName"
+              formControlName="firstName"
+              placeholder="Enter first name"
+            />
+
+            @if (form.controls.firstName.invalid && form.controls.firstName.touched) {
+              <small class="field-error">First name is required.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="lastName"> Last Name <span class="required">*</span> </label>
+
+            <input
+              pInputText
+              id="lastName"
+              formControlName="lastName"
+              placeholder="Enter last name"
+            />
+
+            @if (form.controls.lastName.invalid && form.controls.lastName.touched) {
+              <small class="field-error">Last name is required.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="email"> Email <span class="required">*</span> </label>
+
+            <input
+              pInputText
+              id="email"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              placeholder="Enter employee email"
+            />
+
+            @if (isEditMode()) {
+              <small class="field-hint"> Email cannot be changed through employee editing. </small>
+            } @else if (form.controls.email.invalid && form.controls.email.touched) {
+              <small class="field-error"> Enter a valid email address. </small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="joinDate"> Joining Date <span class="required">*</span> </label>
+
+            <p-datepicker
+              inputId="joinDate"
+              formControlName="joinDate"
+              dateFormat="dd M yy"
+              [showIcon]="true"
+              [fluid]="true"
+              appendTo="body"
+            />
+
+            @if (isEditMode()) {
+              <small class="field-hint"> Joining date cannot be changed. </small>
+            } @else if (form.controls.joinDate.invalid && form.controls.joinDate.touched) {
+              <small class="field-error"> Joining date is required. </small>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="form-card">
+        <div class="section-heading">
+          <div class="section-icon">
+            <i class="pi pi-sitemap"></i>
+          </div>
+
+          <div>
+            <h2>Organizational Details</h2>
+            <p>Designation, reporting manager, and skills.</p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="designation"> Designation <span class="required">*</span> </label>
+
+            <p-select
+              inputId="designation"
+              formControlName="designationId"
+              [options]="designations()"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="Select designation"
+              [filter]="true"
+              filterBy="name"
+              [fluid]="true"
+              appendTo="body"
+            />
+
+            @if (form.controls.designationId.invalid && form.controls.designationId.touched) {
+              <small class="field-error"> Please select a designation. </small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="manager">Reporting Manager</label>
+
+            <p-select
+              inputId="manager"
+              formControlName="managerId"
+              [options]="availableManagers()"
+              optionLabel="fullName"
+              optionValue="id"
+              placeholder="Select reporting manager"
+              [filter]="true"
+              filterBy="fullName,employeeCode"
+              [showClear]="true"
+              [fluid]="true"
+              appendTo="body"
+            />
+          </div>
+
+          <div class="form-field full-width">
+            <label for="skills">Skills</label>
+
+            <p-selectbutton
+              inputId="skills"
+              formControlName="skillIds"
+              [options]="skills()"
+              optionLabel="name"
+              optionValue="id"
+              [multiple]="true"
+              [allowEmpty]="true"
+            />
+
+            <small class="field-hint">
+              Select the skills this employee can contribute to projects.
+            </small>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <p-button
+          label="Cancel"
+          severity="secondary"
+          [outlined]="true"
+          [routerLink]="cancelRoute()"
+          [disabled]="submitting()"
+        />
+
+        <p-button
+          type="submit"
+          [label]="isEditMode() ? 'Save Changes' : 'Create Employee'"
+          icon="pi pi-check"
+          [loading]="submitting()"
+          [disabled]="loading() || submitting() || !designations().length"
+        />
+      </div>
+    </form>
+  }
+</section>

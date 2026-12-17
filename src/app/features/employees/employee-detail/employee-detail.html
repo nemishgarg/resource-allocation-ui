@@ -1,0 +1,167 @@
+<section class="employee-detail-page">
+  <header class="page-header">
+    <div>
+      <a routerLink="/employees" class="back-link">
+        <i class="pi pi-arrow-left"></i>
+        Back to Employees
+      </a>
+
+      @if (employee(); as e) {
+        <div class="title-row">
+          <div>
+            <span class="eyebrow">{{ e.employeeCode }}</span>
+            <h1>{{ fullName() }}</h1>
+          </div>
+
+          <p-tag
+            [value]="getStatusLabel(e.employmentStatus)"
+            [severity]="getStatusSeverity(e.employmentStatus)"
+            [rounded]="true"
+          />
+        </div>
+
+        <p>Employee information, reporting structure, and skills.</p>
+      } @else {
+        <h1>Employee Details</h1>
+      }
+    </div>
+
+    <!-- ADMIN ACTIONS -->
+    @if (employee(); as e) {
+      @if (authService.isAdmin()) {
+        <div class="header-actions">
+          <p-button
+            label="Manage Roles"
+            icon="pi pi-shield"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="rolesDialogOpen.set(true)"
+          />
+
+          <p-button
+            label="Edit Employee"
+            icon="pi pi-pencil"
+            [routerLink]="['/employees', e.id, 'edit']"
+          />
+        </div>
+      }
+    }
+  </header>
+
+  <!-- LOADING -->
+  @if (loading()) {
+    <div class="detail-card">
+      <p-skeleton width="35%" height="2rem" />
+      <p-skeleton width="100%" height="1.5rem" styleClass="mt-4" />
+      <p-skeleton width="80%" height="1.5rem" styleClass="mt-4" />
+      <p-skeleton width="60%" height="1.5rem" styleClass="mt-4" />
+    </div>
+  }
+
+  <!-- ERROR -->
+  @else if (errorMessage()) {
+    <div class="error-state">
+      <p-message severity="error" [text]="errorMessage()!" />
+
+      @if (!notFound()) {
+        <p-button
+          label="Retry"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="loadEmployee()"
+        />
+      }
+    </div>
+  }
+
+  <!-- EMPLOYEE DETAILS -->
+  @else if (employee(); as e) {
+    <!-- EMPLOYEE OVERVIEW -->
+    <div class="detail-card">
+      <div class="section-heading">
+        <div class="section-icon">
+          <i class="pi pi-id-card"></i>
+        </div>
+
+        <div>
+          <h2>Employee Overview</h2>
+          <p>Personal and employment information.</p>
+        </div>
+      </div>
+
+      <div class="details-grid">
+        <div class="detail-field">
+          <span class="field-label">Employee Code</span>
+          <span class="field-value">{{ e.employeeCode }}</span>
+        </div>
+
+        <div class="detail-field">
+          <span class="field-label">Email</span>
+          <span class="field-value">{{ e.email }}</span>
+        </div>
+
+        <div class="detail-field">
+          <span class="field-label">Designation</span>
+          <span class="field-value">{{ e.designation.name }}</span>
+        </div>
+
+        <div class="detail-field">
+          <span class="field-label">Reporting Manager</span>
+          <span class="field-value">
+            {{ e.manager?.fullName || 'Not assigned' }}
+          </span>
+        </div>
+
+        <div class="detail-field">
+          <span class="field-label">Joining Date</span>
+          <span class="field-value">
+            {{ e.joinDate | date: 'dd MMM yyyy' : 'UTC' }}
+          </span>
+        </div>
+
+        <div class="detail-field">
+          <span class="field-label">Employment Status</span>
+          <span class="field-value">
+            {{ getStatusLabel(e.employmentStatus) }}
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- SKILLS -->
+    <div class="detail-card">
+      <div class="section-heading">
+        <div class="section-icon">
+          <i class="pi pi-sitemap"></i>
+        </div>
+
+        <div>
+          <h2>Skills</h2>
+          <p>Skills assigned to this employee.</p>
+        </div>
+      </div>
+
+      @if (e.skills.length > 0) {
+        <div class="skills-list">
+          @for (skill of e.skills; track skill.id) {
+            <p-tag [value]="skill.name" severity="info" [rounded]="true" />
+          }
+        </div>
+      } @else {
+        <p class="muted-text">No skills assigned.</p>
+      }
+    </div>
+  }
+</section>
+
+<!-- MANAGE ROLES DIALOG -->
+@if (employee(); as e) {
+  @if (rolesDialogOpen() && authService.isAdmin()) {
+    <app-employee-roles-dialog
+      [employeeId]="e.id"
+      [employeeName]="fullName()"
+      (closed)="rolesDialogOpen.set(false)"
+    />
+  }
+}

@@ -1,0 +1,92 @@
+<p-dialog
+  header="Manage Employee Roles"
+  [visible]="visible()"
+  [modal]="true"
+  [closable]="!saving()"
+  [dismissableMask]="false"
+  [style]="{ width: '440px', maxWidth: '95vw' }"
+  (onHide)="close()"
+>
+  <p class="mb-3">
+    Manage roles for <strong>{{ employeeName() }}</strong>.
+  </p>
+
+  @if (loading()) {
+    <p>Loading roles...</p>
+  } @else if (errorMessage()) {
+    <p-message severity="error" [text]="errorMessage()!" />
+
+    <p-button
+      label="Retry"
+      icon="pi pi-refresh"
+      severity="secondary"
+      [outlined]="true"
+      (onClick)="loadRoles()"
+    />
+  } @else {
+    <div class="flex flex-column gap-3">
+      <!-- Mandatory EMPLOYEE role -->
+      <div class="flex align-items-center gap-2">
+        <p-checkbox [binary]="true" [ngModel]="true" [disabled]="true" inputId="employeeRole" />
+        <label for="employeeRole"> EMPLOYEE (required) </label>
+      </div>
+
+      <!-- MANAGER -->
+      <div class="flex align-items-center gap-2">
+        <p-checkbox
+          [binary]="true"
+          [ngModel]="selectedRoles().includes('MANAGER')"
+          (onChange)="toggleRole('MANAGER')"
+          inputId="managerRole"
+        />
+        <label for="managerRole">MANAGER</label>
+      </div>
+
+      <!-- ADMIN -->
+      <div class="flex align-items-center gap-2">
+        <p-checkbox
+          [binary]="true"
+          [ngModel]="selectedRoles().includes('ADMIN')"
+          (onChange)="toggleRole('ADMIN')"
+          inputId="adminRole"
+        />
+        <label for="adminRole">ADMIN</label>
+      </div>
+
+      @if (isSelfDemotion()) {
+        <p-message
+          severity="warn"
+          text="You are removing your own ADMIN access. Type the confirmation phrase to continue."
+        />
+
+        <label for="confirmation"> Type: REMOVE MY ADMIN ACCESS </label>
+
+        <input
+          pInputText
+          id="confirmation"
+          [ngModel]="confirmationText()"
+          (ngModelChange)="confirmationText.set($event)"
+          autocomplete="off"
+        />
+      }
+    </div>
+  }
+
+  <ng-template #footer>
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="saving()"
+      (onClick)="close()"
+    />
+
+    <p-button
+      label="Save Roles"
+      icon="pi pi-check"
+      [loading]="saving()"
+      [disabled]="!canSave() || !!errorMessage()"
+      (onClick)="save()"
+    />
+  </ng-template>
+</p-dialog>

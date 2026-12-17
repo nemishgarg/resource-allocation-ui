@@ -1,0 +1,272 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.employees-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+  animation: page-enter 400ms ease-out;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.page-heading {
+  .eyebrow {
+    display: inline-block;
+    margin-bottom: 0.6rem;
+    color: var(--p-primary-color);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(1.65rem, 3vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--p-text-color);
+  }
+
+  p {
+    margin: 0.65rem 0 0;
+    color: var(--p-text-muted-color);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+}
+
+.employees-card {
+  min-width: 0;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 1rem;
+  background: var(--p-content-background);
+  box-shadow: 0 4px 24px rgb(0 0 0 / 3%);
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--p-content-border-color);
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    color: var(--p-text-color);
+  }
+
+  p {
+    margin: 0.4rem 0 0;
+    font-size: 0.825rem;
+    color: var(--p-text-muted-color);
+  }
+}
+
+.employee-count {
+  flex-shrink: 0;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: var(--p-primary-50);
+  color: var(--p-primary-color);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.employee-code {
+  color: var(--p-primary-color);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.employee-name {
+  color: var(--p-text-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.employee-email {
+  color: var(--p-text-muted-color);
+  font-size: 0.825rem;
+}
+
+.muted-text {
+  color: var(--p-text-muted-color);
+  font-size: 0.825rem;
+}
+
+.action-column {
+  width: 110px;
+  min-width: 110px;
+  text-align: center;
+}
+
+.row-actions {
+  display: grid;
+  grid-template-columns: 1.75rem 1.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 1.75rem;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  text-align: center;
+
+  i {
+    font-size: 2.5rem;
+    color: var(--p-text-muted-color);
+    opacity: 0.6;
+  }
+
+  h3 {
+    margin: 1.25rem 0 0;
+    font-size: 1rem;
+    font-weight: 650;
+    color: var(--p-text-color);
+  }
+
+  p {
+    margin: 0.5rem 0 0;
+    color: var(--p-text-muted-color);
+    font-size: 0.85rem;
+  }
+}
+
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+:host ::ng-deep {
+  .p-datatable-wrapper,
+  .p-datatable-table-container {
+    overflow-x: auto;
+  }
+
+  .p-datatable-thead > tr > th {
+    padding: 0.55rem 0.85rem;
+    background: var(--p-content-background);
+    color: var(--p-text-muted-color);
+    font-size: 0.75rem;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+
+  .p-datatable-tbody > tr > td {
+    padding: 0.25rem 0.85rem;
+    font-size: 0.825rem;
+    line-height: 1.3;
+    vertical-align: middle;
+    border-color: var(--p-content-border-color);
+  }
+
+  .p-datatable-tbody > tr {
+    transition: background 150ms ease;
+  }
+
+  .p-datatable-tbody > tr:hover {
+    background: var(--p-content-hover-background);
+  }
+
+  .row-actions .p-button {
+    width: 1.75rem;
+    height: 1.75rem;
+    min-width: 1.75rem;
+    padding: 0;
+  }
+
+  .row-actions .p-button .p-button-icon {
+    font-size: 0.8rem;
+  }
+
+  .p-datatable-tbody .p-tag {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    line-height: 1.2;
+  }
+
+  .p-paginator {
+    border-top: 1px solid var(--p-content-border-color);
+    padding: 0.5rem;
+    border-radius: 0 0 1rem 1rem;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .employees-page {
+    gap: 1.25rem;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .card-header {
+    padding: 1.25rem;
+  }
+
+  .employee-count {
+    font-size: 0.7rem;
+  }
+
+  :host ::ng-deep .p-paginator {
+    gap: 0.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .employees-page {
+    animation: none;
+  }
+}
+
+.employee-row {
+  cursor: pointer;
+}
+
+.employee-link {
+  text-decoration: none;
+
+  &:hover {
+    color: var(--p-primary-color);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}

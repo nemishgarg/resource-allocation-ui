@@ -1,1 +1,157 @@
-<p>employees works!</p>
+<section class="employees-page">
+  <div class="page-header">
+    <div class="page-heading">
+      <span class="eyebrow">RESOURCE MANAGEMENT</span>
+      <h1>Employees</h1>
+      <p>Explore employee information, skills, and organizational assignments.</p>
+    </div>
+
+    @if (canManageEmployees()) {
+      <p-button
+        label="Create Employee"
+        icon="pi pi-plus"
+        routerLink="/employees/new"
+        ariaLabel="Create Employee"
+      />
+    }
+  </div>
+
+  @if (errorMessage()) {
+    <div class="error-container">
+      <p-message severity="error" [text]="errorMessage()!" />
+
+      <p-button
+        label="Retry"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="loadEmployees()"
+      />
+    </div>
+  }
+
+  <div class="employees-card">
+    <div class="card-header">
+      <div>
+        <h2>All Employees</h2>
+        <p>View employee records across your organization.</p>
+      </div>
+
+      <span class="employee-count"> {{ totalRecords() }} Employees </span>
+    </div>
+
+    <p-table
+      [value]="employees()"
+      [lazy]="true"
+      [paginator]="true"
+      [rows]="pageSize()"
+      [first]="currentPage() * pageSize()"
+      [totalRecords]="totalRecords()"
+      [rowsPerPageOptions]="pageSizeOptions"
+      [loading]="loading()"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} employees"
+      [tableStyle]="{ 'min-width': '950px' }"
+      [paginatorDropdownAppendTo]="'body'"
+      (onPage)="onPageChange($event)"
+    >
+      <ng-template #header>
+        <tr>
+          <th>Employee Code</th>
+          <th>Employee Name</th>
+          <th>Email</th>
+          <th>Designation</th>
+          <th>Reporting Manager</th>
+          <th>Status</th>
+          <th class="action-column">Actions</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-employee>
+        <tr
+          class="employee-row"
+          (dblclick)="viewEmployee(employee.id)"
+          title="Double-click to view employee details"
+        >
+          <td>
+            <a class="employee-code employee-link" [routerLink]="['/employees', employee.id]">
+              {{ employee.employeeCode }}
+            </a>
+          </td>
+
+          <td>
+            <a class="employee-name employee-link" [routerLink]="['/employees', employee.id]">
+              {{ getEmployeeName(employee) }}
+            </a>
+          </td>
+
+          <td>
+            <span class="employee-email">
+              {{ employee.email }}
+            </span>
+          </td>
+
+          <td>
+            {{ employee.designation.name }}
+          </td>
+
+          <td>
+            @if (employee.manager) {
+              {{ employee.manager.fullName }}
+            } @else {
+              <span class="muted-text">Not assigned</span>
+            }
+          </td>
+
+          <td>
+            <p-tag
+              [value]="getStatusLabel(employee.employmentStatus)"
+              [severity]="getStatusSeverity(employee.employmentStatus)"
+              [rounded]="true"
+            />
+          </td>
+
+          <td class="action-column">
+            <div class="row-actions">
+              <p-button
+                icon="pi pi-eye"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                ariaLabel="View employee details"
+                pTooltip="View employee details"
+                tooltipPosition="top"
+                (onClick)="viewEmployee(employee.id)"
+              />
+
+              @if (canManageEmployees()) {
+                <p-button
+                  icon="pi pi-pencil"
+                  severity="secondary"
+                  [text]="true"
+                  [rounded]="true"
+                  ariaLabel="Edit employee"
+                  pTooltip="Edit employee"
+                  tooltipPosition="top"
+                  (onClick)="editEmployee(employee.id)"
+                />
+              }
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="7">
+            <div class="empty-state">
+              <i class="pi pi-users"></i>
+              <h3>No employees found</h3>
+              <p>Employee records will appear here once created.</p>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>

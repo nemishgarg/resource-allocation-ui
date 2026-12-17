@@ -1,18 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { finalize } from 'rxjs';
-
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
-
+import { finalize } from 'rxjs';
 import { AuthService } from '../../../core/auth/auth.service';
 import { EmployeeApiService } from '../employee-api.service';
-import { EmployeeResponse, EmploymentStatus } from '../employee.models';
 import { EmployeeRolesDialog } from '../employee-roles-dialog/employee-roles-dialog';
+import { EmployeeResponse, EmploymentStatus } from '../employee.models';
 
 @Component({
   selector: 'app-employee-detail',
@@ -24,6 +24,7 @@ import { EmployeeRolesDialog } from '../employee-roles-dialog/employee-roles-dia
     SkeletonModule,
     TagModule,
     EmployeeRolesDialog,
+    ConfirmDialogModule,
   ],
   templateUrl: './employee-detail.html',
   styleUrl: './employee-detail.scss',
@@ -33,6 +34,8 @@ export class EmployeeDetail {
   private readonly route = inject(ActivatedRoute);
   private readonly employeeApi = inject(EmployeeApiService);
   readonly authService = inject(AuthService);
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly messageService = inject(MessageService);
 
   readonly employeeId = signal<number | null>(null);
   readonly employee = signal<EmployeeResponse | null>(null);
@@ -40,6 +43,7 @@ export class EmployeeDetail {
   readonly errorMessage = signal<string | null>(null);
   readonly notFound = signal(false);
   readonly rolesDialogOpen = signal(false);
+  readonly deactivating = signal(false);
 
   readonly fullName = computed(() => {
     const employee = this.employee();
@@ -94,5 +98,57 @@ export class EmployeeDetail {
 
   getStatusLabel(status: EmploymentStatus): string {
     return status.replaceAll('_', ' ');
+  }
+
+  confirmDeactivation(): void {
+    const employee = this.employee();
+
+    if (
+      !employee ||
+      !this.authService.isAdmin() ||
+      employee.employmentStatus !== 'ACTIVE' ||
+      this.deactivating()
+    ) {
+      return;
+    }
+
+    this.confirmationService.confirm({
+      header: 'Deactivate Employee?',
+      message: `Are you sure you want to deactivate ${employee.firstName} ${employee.lastName} (${employee.employeeCode})? This will disable their login access while preserving historical records.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Deactivate Employee',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.deactivateEmployee(employee.id),
+    });
+  }
+
+  private deactivateEmployee(employeeId: number): void {
+    this.deactivating.set(true);
+
+    this.employeeApi
+      .deactivateEmployee(employeeId)
+      .pipe(finalize(() => this.deactivating.set(false)))
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Employee Deactivated',
+            detail: 'Employee and linked login account were deactivated successfully.',
+            life: 4000,
+          });
+
+          this.loadEmployee();
+        },
+        error: (error: HttpErrorResponse) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Deactivation Failed',
+            detail: error.error?.message || 'Unable to deactivate employee. Please try again.',
+            life: 5000,
+          });
+        },
+      });
   }
 }

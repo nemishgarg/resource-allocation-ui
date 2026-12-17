@@ -66,4 +66,8 @@ export class EmployeeApiService {
   ): Observable<EmployeeRolesResponse> {
     return this.http.put<EmployeeRolesResponse>(`${this.employeeUrl}/${employeeId}/roles`, request);
   }
+
+  deactivateEmployee(employeeId: number): Observable<void> {
+    return this.http.patch<void>(`${this.employeeUrl}/${employeeId}/deactivate`, {});
+  }
 }

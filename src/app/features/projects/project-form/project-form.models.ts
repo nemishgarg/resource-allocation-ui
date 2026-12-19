@@ -5,12 +5,6 @@ export interface SkillResponse {
   name: string;
 }
 
-export interface EmployeeSummaryResponse {
-  id: number;
-  employeeCode: string;
-  fullName: string;
-}
-
 export interface ProjectRequirementRequest {
   skillId: number;
   requiredCapacityPercentage: number;

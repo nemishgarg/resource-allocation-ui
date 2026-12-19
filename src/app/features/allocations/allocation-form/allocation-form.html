@@ -1,0 +1,424 @@
+<section class="allocation-form-page">
+  <!-- PAGE HEADER -->
+  <header class="page-header">
+    <div>
+      <a [routerLink]="cancelRoute()" class="back-link">
+        <i class="pi pi-arrow-left"></i>
+        {{ isEditMode() ? 'Back to Allocation Details' : 'Back to Allocations' }}
+      </a>
+
+      <h1>
+        {{ isEditMode() ? 'Edit Allocation' : 'Create Allocation' }}
+      </h1>
+
+      <p>
+        {{
+          isEditMode()
+            ? 'Update the allocation skill, capacity, and assignment period.'
+            : 'Assign an employee to a project with the required skill and capacity.'
+        }}
+      </p>
+    </div>
+  </header>
+
+  <!-- ERROR -->
+  @if (errorMessage()) {
+    <div class="error-container">
+      <p-message severity="error" [text]="errorMessage()!" />
+
+      @if (!allocation() && !loading()) {
+        <p-button
+          label="Retry"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="retryLoading()"
+        />
+      }
+    </div>
+  }
+
+  @if (selectionError()) {
+    <div class="error-container">
+      <p-message severity="warn" [text]="selectionError()!" />
+    </div>
+  }
+
+  <!-- LOADING -->
+  @if (loading()) {
+    <div class="form-card">
+      <p-skeleton width="35%" height="2rem" />
+      <p-skeleton height="3rem" styleClass="mt-4" />
+      <p-skeleton height="3rem" styleClass="mt-4" />
+      <p-skeleton height="3rem" styleClass="mt-4" />
+    </div>
+  }
+
+  <!-- FORM -->
+  @else if (
+    (!isEditMode() && !errorMessage()) ||
+    (allocation() &&
+      !isTerminalProject() &&
+      canManageProject() &&
+      selectedEmployee()?.employmentStatus === 'ACTIVE')
+  ) {
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <!-- ASSIGNMENT INFORMATION -->
+      <div class="form-card">
+        <div class="section-heading">
+          <div class="section-icon">
+            <i class="pi pi-users"></i>
+          </div>
+
+          <div>
+            <h2>Assignment Information</h2>
+            <p>Select the employee, project, skill, and allocation capacity.</p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <!-- EMPLOYEE -->
+          <div class="form-field" data-field="employeeId">
+            <label for="employeeId"> Employee <span class="required">*</span> </label>
+
+            <p-select
+              inputId="employeeId"
+              formControlName="employeeId"
+              [options]="employees()"
+              optionLabel="fullName"
+              optionValue="id"
+              placeholder="Select employee"
+              [filter]="true"
+              filterBy="fullName,employeeCode"
+              [showClear]="!isEditMode()"
+              [fluid]="true"
+              appendTo="body"
+            />
+
+            @if (isEditMode()) {
+              <small class="field-hint">
+                Employee cannot be changed after allocation creation.
+              </small>
+            }
+
+            @if (form.controls.employeeId.invalid && form.controls.employeeId.touched) {
+              <small class="field-error"> Please select an employee. </small>
+            }
+          </div>
+
+          <!-- PROJECT -->
+          <div class="form-field" data-field="projectId">
+            <label for="projectId"> Project <span class="required">*</span> </label>
+
+            <p-select
+              inputId="projectId"
+              formControlName="projectId"
+              [options]="projects()"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="Select project"
+              [filter]="true"
+              filterBy="name,projectCode"
+              [showClear]="!isEditMode()"
+              [fluid]="true"
+              appendTo="body"
+            />
+
+            @if (isEditMode()) {
+              <small class="field-hint">
+                Project cannot be changed after allocation creation.
+              </small>
+            }
+
+            @if (form.controls.projectId.invalid && form.controls.projectId.touched) {
+              <small class="field-error"> Please select a project. </small>
+            }
+          </div>
+
+          <!-- SKILL -->
+          <div class="form-field" data-field="skillId">
+            <label for="skillId"> Skill <span class="required">*</span> </label>
+
+            <p-select
+              inputId="skillId"
+              formControlName="skillId"
+              [options]="eligibleSkills()"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="Select skill"
+              [filter]="true"
+              filterBy="name"
+              [showClear]="true"
+              [fluid]="true"
+              appendTo="body"
+            />
+
+            @if (employeeDetailsLoading() || projectDetailsLoading()) {
+              <small class="field-hint"> Loading eligible skills... </small>
+            } @else if (!selectedEmployee() || !selectedProject()) {
+              <small class="field-hint">
+                Select an employee and project to view eligible skills.
+              </small>
+            } @else if (eligibleSkills().length === 0) {
+              <small class="field-error">
+                No matching skills found between the employee and project requirements.
+              </small>
+            } @else {
+              <small class="field-hint">
+                Only skills possessed by the employee and required by the project are shown.
+              </small>
+            }
+
+            @if (form.controls.skillId.invalid && form.controls.skillId.touched) {
+              <small class="field-error"> Please select a skill. </small>
+            }
+          </div>
+
+          <!-- ALLOCATION PERCENTAGE -->
+          <div class="form-field" data-field="allocationPercentage">
+            <label for="allocationPercentage">
+              Allocation Percentage <span class="required">*</span>
+            </label>
+
+            <p-inputnumber
+              inputId="allocationPercentage"
+              formControlName="allocationPercentage"
+              [min]="1"
+              [max]="100"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="0"
+              suffix="%"
+              [fluid]="true"
+            />
+
+            <small class="field-hint"> Enter a whole number between 1% and 100%. </small>
+
+            @if (
+              form.controls.allocationPercentage.invalid &&
+              form.controls.allocationPercentage.touched
+            ) {
+              <small class="field-error"> Enter a whole number between 1 and 100. </small>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- PROJECT INFORMATION -->
+      @if (selectedProject(); as project) {
+        <div class="form-card project-info-card">
+          <div class="section-heading">
+            <div class="section-icon">
+              <i class="pi pi-briefcase"></i>
+            </div>
+
+            <div>
+              <h2>Project Information</h2>
+              <p>Review project boundaries before selecting allocation dates.</p>
+            </div>
+          </div>
+
+          <div class="project-info-grid">
+            <div class="info-item">
+              <span class="info-label">Project</span>
+              <strong>{{ project.name }}</strong>
+              <small>{{ project.projectCode }}</small>
+            </div>
+
+            <div class="info-item">
+              <span class="info-label">Status</span>
+
+              <p-tag
+                [value]="project.status"
+                [severity]="
+                  project.status === 'ACTIVE'
+                    ? 'success'
+                    : project.status === 'PLANNED'
+                      ? 'info'
+                      : 'secondary'
+                "
+                [rounded]="true"
+              />
+            </div>
+
+            <div class="info-item">
+              <span class="info-label">Project Start Date</span>
+              <strong>
+                {{ project.startDate | date: 'dd MMM yyyy' : 'UTC' }}
+              </strong>
+            </div>
+
+            <div class="info-item">
+              <span class="info-label">Target End Date</span>
+              <strong>
+                @if (project.targetEndDate) {
+                  {{ project.targetEndDate | date: 'dd MMM yyyy' : 'UTC' }}
+                } @else {
+                  Open-ended
+                }
+              </strong>
+            </div>
+          </div>
+
+          <!-- PROJECT RESOURCE REQUIREMENTS -->
+          <div class="project-requirements">
+            <h3>Project Resource Requirements</h3>
+
+            <p class="requirements-description">
+              Required skill-wise capacity for this project. These figures do not represent
+              remaining available capacity.
+            </p>
+
+            <p-table [value]="project.requirements" [tableStyle]="{ 'min-width': '480px' }">
+              <ng-template #header>
+                <tr>
+                  <th>Skill</th>
+                  <th>Required Capacity</th>
+                  <th>Required FTE</th>
+                </tr>
+              </ng-template>
+
+              <ng-template #body let-requirement>
+                <tr>
+                  <td>{{ requirement.skillName }}</td>
+
+                  <td>{{ requirement.requiredCapacityPercentage }}%</td>
+
+                  <td>
+                    {{ requirement.requiredCapacityPercentage / 100 | number: '1.1-2' }}
+                  </td>
+                </tr>
+              </ng-template>
+
+              <ng-template #emptymessage>
+                <tr>
+                  <td colspan="3">No project requirements available.</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </div>
+
+          @if (project.targetEndDate) {
+            <p class="project-date-hint">
+              <i class="pi pi-info-circle"></i>
+              This project has a target end date. The allocation must have an end date within the
+              project boundaries.
+            </p>
+          } @else {
+            <p class="project-date-hint">
+              <i class="pi pi-info-circle"></i>
+              This project has no target end date. Open-ended allocations are allowed.
+            </p>
+          }
+        </div>
+      }
+
+      <!-- ALLOCATION PERIOD -->
+      <div class="form-card">
+        <div class="section-heading">
+          <div class="section-icon">
+            <i class="pi pi-calendar"></i>
+          </div>
+
+          <div>
+            <h2>Allocation Period</h2>
+            <p>Define when the employee will be assigned to this project.</p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <!-- START DATE -->
+          <div class="form-field" data-field="startDate">
+            <label for="startDate"> Start Date <span class="required">*</span> </label>
+
+            <p-datepicker
+              inputId="startDate"
+              formControlName="startDate"
+              dateFormat="dd M yy"
+              [showIcon]="true"
+              [showButtonBar]="true"
+              [minDate]="projectStartDate()"
+              [maxDate]="projectEndDate()"
+              [fluid]="true"
+              appendTo="body"
+            />
+
+            @if (form.controls.startDate.invalid && form.controls.startDate.touched) {
+              <small class="field-error"> Start date is required. </small>
+            }
+          </div>
+
+          <!-- END DATE -->
+          <div class="form-field" data-field="endDate">
+            <label for="endDate">
+              End Date
+
+              @if (selectedProject()?.targetEndDate) {
+                <span class="required">*</span>
+              }
+            </label>
+
+            <p-datepicker
+              inputId="endDate"
+              formControlName="endDate"
+              dateFormat="dd M yy"
+              [showIcon]="true"
+              [showButtonBar]="true"
+              [minDate]="form.controls.startDate.value ?? projectStartDate()"
+              [maxDate]="projectEndDate()"
+              [fluid]="true"
+              appendTo="body"
+            />
+
+            @if (!selectedProject()?.targetEndDate) {
+              <small class="field-hint"> Leave blank for an open-ended allocation. </small>
+            }
+
+            @if (form.controls.endDate.invalid && form.controls.endDate.touched) {
+              <small class="field-error">
+                End date is required for projects with a target end date.
+              </small>
+            }
+          </div>
+        </div>
+
+        @if (form.hasError('invalidDateRange')) {
+          <p-message severity="error" text="Allocation end date cannot be before the start date." />
+        }
+
+        <p class="capacity-hint">
+          <i class="pi pi-info-circle"></i>
+          Total employee allocation across overlapping assignments cannot exceed 100%. This is
+          validated when you save.
+        </p>
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="form-actions">
+        <p-button
+          label="Cancel"
+          severity="secondary"
+          [outlined]="true"
+          [routerLink]="cancelRoute()"
+          [disabled]="submitting()"
+        />
+
+        <p-button
+          type="submit"
+          [label]="isEditMode() ? 'Save Changes' : 'Create Allocation'"
+          icon="pi pi-check"
+          [loading]="submitting()"
+          [disabled]="
+            loading() ||
+            submitting() ||
+            employeeDetailsLoading() ||
+            projectDetailsLoading() ||
+            !selectedEmployee() ||
+            !selectedProject() ||
+            eligibleSkills().length === 0 ||
+            (isEditMode() && !hasChanges())
+          "
+        />
+      </div>
+    </form>
+  }
+</section>

@@ -31,11 +31,12 @@ import { ProjectApiService } from '../project-api.service';
 
 import {
   CreateProjectRequest,
-  EmployeeSummaryResponse,
   ProjectDetailResponse,
   SkillResponse,
   UpdateProjectRequest,
 } from './project-form.models';
+
+import { EmployeeSummaryResponse } from '../../employees/employee.models';
 
 import { ProjectStatus } from '../project.models';
 

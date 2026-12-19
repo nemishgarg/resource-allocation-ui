@@ -56,6 +56,27 @@ export const routes: Routes = [
         loadComponent: () => import('./features/projects/projects').then((m) => m.Projects),
       },
       {
+        path: 'allocations/new',
+        loadComponent: () =>
+          import('./features/allocations/allocation-form/allocation-form').then(
+            (m) => m.AllocationForm,
+          ),
+      },
+      {
+        path: 'allocations/:allocationId/edit',
+        loadComponent: () =>
+          import('./features/allocations/allocation-form/allocation-form').then(
+            (m) => m.AllocationForm,
+          ),
+      },
+      {
+        path: 'allocations/:allocationId',
+        loadComponent: () =>
+          import('./features/allocations/allocation-detail/allocation-detail').then(
+            (m) => m.AllocationDetail,
+          ),
+      },
+      {
         path: 'allocations',
         loadComponent: () =>
           import('./features/allocations/allocations').then((m) => m.Allocations),

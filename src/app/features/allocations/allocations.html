@@ -1,1 +1,260 @@
-<p>allocations works!</p>
+<section class="allocations-page">
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div class="page-heading">
+      <span class="eyebrow">RESOURCE MANAGEMENT</span>
+      <h1>Resource Allocations</h1>
+      <p>Manage employee assignments and track resource utilization.</p>
+    </div>
+
+    <p-button label="Create Allocation" icon="pi pi-plus" routerLink="/allocations/new" />
+  </div>
+
+  <!-- ALLOCATION ERROR -->
+  @if (errorMessage()) {
+    <div class="error-container">
+      <p-message severity="error" [text]="errorMessage()!" />
+
+      <p-button
+        label="Retry"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="loadAllocations()"
+      />
+    </div>
+  }
+
+  <div class="allocations-card">
+    <!-- CARD HEADER -->
+    <div class="card-header">
+      <div>
+        <h2>All Allocations</h2>
+        <p>View and filter resource assignments across projects.</p>
+      </div>
+
+      <span class="allocation-count"> {{ totalRecords() }} Allocations </span>
+    </div>
+
+    <!-- COMPACT FILTER ERROR -->
+    @if (filterError()) {
+      <div class="filter-error-bar">
+        <div class="filter-error-message">
+          <i class="pi pi-exclamation-circle"></i>
+          <span>{{ filterError() }}</span>
+        </div>
+
+        <p-button
+          label="Retry Filters"
+          icon="pi pi-refresh"
+          severity="danger"
+          [outlined]="true"
+          size="small"
+          [disabled]="filtersLoading()"
+          (onClick)="loadFilterOptions()"
+        />
+      </div>
+    }
+
+    <!-- FILTER TOOLBAR -->
+    <div class="filter-toolbar">
+      <p-select
+        [options]="employees()"
+        optionLabel="fullName"
+        optionValue="id"
+        placeholder="All Employees"
+        [filter]="true"
+        filterBy="fullName,employeeCode"
+        [showClear]="true"
+        [disabled]="filtersLoading() || !!filterError()"
+        [ngModel]="filters().employeeId"
+        (ngModelChange)="updateFilter('employeeId', $event)"
+        appendTo="body"
+      />
+
+      <p-select
+        [options]="projects()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="All Projects"
+        [filter]="true"
+        filterBy="name,projectCode"
+        [showClear]="true"
+        [disabled]="filtersLoading() || !!filterError()"
+        [ngModel]="filters().projectId"
+        (ngModelChange)="updateFilter('projectId', $event)"
+        appendTo="body"
+      />
+
+      <p-select
+        [options]="skills()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="All Skills"
+        [filter]="true"
+        filterBy="name"
+        [showClear]="true"
+        [disabled]="filtersLoading() || !!filterError()"
+        [ngModel]="filters().skillId"
+        (ngModelChange)="updateFilter('skillId', $event)"
+        appendTo="body"
+      />
+
+      <p-select
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="All Statuses"
+        [showClear]="true"
+        [ngModel]="filters().status"
+        (ngModelChange)="updateFilter('status', $event)"
+        appendTo="body"
+      />
+
+      <p-button
+        label="Clear Filters"
+        icon="pi pi-filter-slash"
+        severity="secondary"
+        [text]="true"
+        [disabled]="!hasActiveFilters()"
+        (onClick)="clearFilters()"
+      />
+
+      <p-button
+        label="Reset Sort"
+        icon="pi pi-sort-alt"
+        severity="secondary"
+        [text]="true"
+        [disabled]="!hasCustomSorting()"
+        (onClick)="resetSorting()"
+      />
+    </div>
+
+    <!-- MULTI-SORT INSTRUCTION -->
+    <div class="sort-hint">
+      <i class="pi pi-info-circle"></i>
+      <span>
+        Hold Ctrl (or Command on Mac) and click column headers to sort by multiple columns.
+      </span>
+    </div>
+
+    <!-- TABLE -->
+    <p-table
+      #allocationTable
+      [value]="allocations()"
+      [lazy]="true"
+      [paginator]="true"
+      sortMode="multiple"
+      [rows]="pageSize()"
+      [first]="currentPage() * pageSize()"
+      [totalRecords]="totalRecords()"
+      [rowsPerPageOptions]="pageSizeOptions"
+      [loading]="loading()"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} allocations"
+      [tableStyle]="{ 'min-width': '950px' }"
+      paginatorDropdownAppendTo="body"
+      (onLazyLoad)="onLazyLoad($event)"
+    >
+      <ng-template #header>
+        <tr>
+          <th pSortableColumn="employeeName">Employee <p-sortIcon field="employeeName" /></th>
+
+          <th pSortableColumn="projectName">Project <p-sortIcon field="projectName" /></th>
+
+          <th pSortableColumn="skillName">Skill <p-sortIcon field="skillName" /></th>
+
+          <th pSortableColumn="allocationPercentage">
+            Allocation <p-sortIcon field="allocationPercentage" />
+          </th>
+
+          <th pSortableColumn="startDate">Start Date <p-sortIcon field="startDate" /></th>
+
+          <th pSortableColumn="endDate">End Date <p-sortIcon field="endDate" /></th>
+
+          <th>Status</th>
+          <th class="action-column">Actions</th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-allocation>
+        <tr class="allocation-row" (dblclick)="viewAllocation(allocation.id)">
+          <td>
+            <span class="row-primary-text">
+              {{ allocation.employee.fullName }}
+            </span>
+          </td>
+
+          <td>
+            <span class="row-primary-text">
+              {{ allocation.project.name }}
+            </span>
+          </td>
+
+          <td>{{ allocation.skill.name }}</td>
+
+          <td>
+            <span class="allocation-percentage"> {{ allocation.allocationPercentage }}% </span>
+          </td>
+
+          <td>
+            {{ allocation.startDate | date: 'dd MMM yyyy' : 'UTC' }}
+          </td>
+
+          <td>
+            @if (allocation.endDate) {
+              {{ allocation.endDate | date: 'dd MMM yyyy' : 'UTC' }}
+            } @else {
+              <span class="muted-text">Open-ended</span>
+            }
+          </td>
+
+          <td>
+            @let status = getAllocationStatus(allocation);
+
+            <p-tag [value]="status" [severity]="getStatusSeverity(status)" [rounded]="true" />
+          </td>
+
+          <td class="action-column">
+            <div class="row-actions">
+              <p-button
+                icon="pi pi-eye"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                pTooltip="View Allocation"
+                tooltipPosition="top"
+                ariaLabel="View Allocation"
+                (onClick)="viewAllocation(allocation.id)"
+              />
+
+              <p-button
+                icon="pi pi-pencil"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                [disabled]="!allocation.canEdit"
+                [pTooltip]="allocation.canEdit ? 'Edit Allocation' : 'Editing is not available'"
+                tooltipPosition="top"
+                ariaLabel="Edit Allocation"
+                (onClick)="editAllocation(allocation.id)"
+              />
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="8">
+            <div class="empty-state">
+              <i class="pi pi-calendar-times"></i>
+              <h3>No allocations found</h3>
+              <p>Try adjusting your filters or create an allocation.</p>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>

@@ -20,3 +20,9 @@ export interface PageResponse<T> {
   last: boolean;
   empty: boolean;
 }
+
+export interface ProjectSummaryResponse {
+  id: number;
+  projectCode: string;
+  name: string;
+}

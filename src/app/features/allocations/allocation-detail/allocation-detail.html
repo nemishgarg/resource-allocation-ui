@@ -1,0 +1,170 @@
+<section class="allocation-detail-page">
+  <!-- PAGE HEADER -->
+  <header class="page-header">
+    <div>
+      <a routerLink="/allocations" class="back-link">
+        <i class="pi pi-arrow-left"></i>
+        Back to Allocations
+      </a>
+
+      @if (allocation(); as a) {
+        <div class="title-row">
+          <div>
+            <span class="eyebrow"> ALLOCATION #{{ a.id }} </span>
+
+            <h1>
+              {{ a.employee.fullName }}
+            </h1>
+
+            <p class="project-subtitle">
+              {{ a.project.name }}
+            </p>
+          </div>
+
+          @let status = getAllocationStatus(a);
+
+          <p-tag
+            [value]="getStatusLabel(status)"
+            [severity]="getStatusSeverity(status)"
+            [rounded]="true"
+          />
+        </div>
+      } @else {
+        <h1>Allocation Details</h1>
+      }
+    </div>
+
+    <!-- EDIT ACTION -->
+    @if (allocation(); as a) {
+      @if (a.canEdit) {
+        <p-button
+          label="Edit Allocation"
+          icon="pi pi-pencil"
+          [routerLink]="['/allocations', a.id, 'edit']"
+        />
+      }
+    }
+  </header>
+
+  <!-- LOADING -->
+  @if (loading()) {
+    <div class="detail-card">
+      <p-skeleton width="35%" height="2rem" />
+      <p-skeleton width="100%" height="1.5rem" styleClass="mt-4" />
+      <p-skeleton width="80%" height="1.5rem" styleClass="mt-4" />
+      <p-skeleton width="60%" height="1.5rem" styleClass="mt-4" />
+    </div>
+  }
+
+  <!-- ERROR -->
+  @else if (errorMessage()) {
+    <div class="error-state">
+      <p-message severity="error" [text]="errorMessage()!" />
+
+      @if (!notFound()) {
+        <p-button
+          label="Retry"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="loadAllocation()"
+        />
+      }
+    </div>
+  }
+
+  <!-- DETAILS -->
+  @else if (allocation(); as a) {
+    <div class="detail-card">
+      <div class="section-heading">
+        <div class="section-icon">
+          <i class="pi pi-calendar"></i>
+        </div>
+
+        <div>
+          <h2>Allocation Overview</h2>
+          <p>Assignment details and allocated capacity.</p>
+        </div>
+      </div>
+
+      <div class="details-grid">
+        <!-- EMPLOYEE -->
+        <div class="detail-field">
+          <span class="field-label">Employee</span>
+
+          <a class="field-link" [routerLink]="['/employees', a.employee.id]">
+            {{ a.employee.fullName }}
+          </a>
+
+          <span class="field-secondary">
+            {{ a.employee.employeeCode }}
+          </span>
+        </div>
+
+        <!-- PROJECT -->
+        <div class="detail-field">
+          <span class="field-label">Project</span>
+
+          <a class="field-link" [routerLink]="['/projects', a.project.id]">
+            {{ a.project.name }}
+          </a>
+
+          <span class="field-secondary">
+            {{ a.project.projectCode }}
+          </span>
+        </div>
+
+        <!-- SKILL -->
+        <div class="detail-field">
+          <span class="field-label">Skill</span>
+
+          <span class="field-value">
+            {{ a.skill.name }}
+          </span>
+        </div>
+
+        <!-- ALLOCATION PERCENTAGE -->
+        <div class="detail-field">
+          <span class="field-label">Allocation Percentage</span>
+
+          <span class="field-value percentage-value"> {{ a.allocationPercentage }}% </span>
+        </div>
+
+        <!-- START DATE -->
+        <div class="detail-field">
+          <span class="field-label">Start Date</span>
+
+          <span class="field-value">
+            {{ a.startDate | date: 'dd MMM yyyy' : 'UTC' }}
+          </span>
+        </div>
+
+        <!-- END DATE -->
+        <div class="detail-field">
+          <span class="field-label">End Date</span>
+
+          <span class="field-value">
+            @if (a.endDate) {
+              {{ a.endDate | date: 'dd MMM yyyy' : 'UTC' }}
+            } @else {
+              Open-ended
+            }
+          </span>
+        </div>
+
+        <!-- STATUS -->
+        <div class="detail-field">
+          <span class="field-label">Status</span>
+
+          @let status = getAllocationStatus(a);
+
+          <p-tag
+            [value]="getStatusLabel(status)"
+            [severity]="getStatusSeverity(status)"
+            [rounded]="true"
+          />
+        </div>
+      </div>
+    </div>
+  }
+</section>

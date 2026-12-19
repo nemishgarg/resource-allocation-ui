@@ -8,11 +8,12 @@ import { PageResponse, ProjectListResponse } from './project.models';
 
 import {
   CreateProjectRequest,
-  EmployeeSummaryResponse,
   ProjectDetailResponse,
   SkillResponse,
   UpdateProjectRequest,
 } from './project-form/project-form.models';
+
+import { EmployeeSummaryResponse } from '../employees/employee.models';
 
 @Injectable({
   providedIn: 'root',

@@ -1,0 +1,258 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.allocation-form-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+  animation: page-enter 400ms ease-out;
+}
+
+.page-header {
+  h1 {
+    margin: 0.75rem 0 0;
+    font-size: clamp(1.65rem, 3vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--p-text-color);
+  }
+
+  p {
+    margin: 0.65rem 0 0;
+    color: var(--p-text-muted-color);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--p-text-muted-color);
+  text-decoration: none;
+  font-size: 0.825rem;
+
+  &:hover {
+    color: var(--p-primary-color);
+  }
+}
+
+.form-card {
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 1rem;
+  background: var(--p-content-background);
+  box-shadow: 0 4px 24px rgb(0 0 0 / 3%);
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.5rem;
+
+  h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+  }
+
+  p {
+    margin: 0.35rem 0 0;
+    color: var(--p-text-muted-color);
+    font-size: 0.825rem;
+  }
+}
+
+.section-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 0.75rem;
+  background: var(--p-primary-50);
+  color: var(--p-primary-color);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+
+  label {
+    font-size: 0.825rem;
+    font-weight: 600;
+    color: var(--p-text-color);
+  }
+}
+
+.required {
+  color: var(--p-red-500);
+}
+
+.field-hint {
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.field-error {
+  color: var(--p-red-500);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.project-info-card {
+  background: var(--p-content-background);
+}
+
+.project-info-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  min-width: 0;
+
+  strong {
+    font-size: 0.875rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  small {
+    color: var(--p-text-muted-color);
+    font-size: 0.75rem;
+  }
+}
+
+.info-label {
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+}
+
+.project-date-hint,
+.capacity-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0;
+  color: var(--p-text-muted-color);
+  font-size: 0.8rem;
+  line-height: 1.6;
+
+  i {
+    margin-top: 0.15rem;
+    color: var(--p-primary-color);
+  }
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 900px) {
+  .project-info-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .form-grid,
+  .project-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .form-card {
+    padding: 1.25rem;
+  }
+
+  .form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    p-button {
+      width: 100%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .allocation-form-page {
+    animation: none;
+  }
+}
+
+.project-requirements {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--p-content-border-color);
+
+  h3 {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 650;
+  }
+}
+
+.requirements-description {
+  margin: 0.4rem 0 1rem;
+  color: var(--p-text-muted-color);
+  font-size: 0.8rem;
+}
+
+:host ::ng-deep {
+  .project-requirements {
+    .p-datatable-thead > tr > th {
+      padding: 0.6rem 0.85rem;
+      font-size: 0.75rem;
+    }
+
+    .p-datatable-tbody > tr > td {
+      padding: 0.5rem 0.85rem;
+      font-size: 0.825rem;
+    }
+  }
+}

@@ -1,5 +1,4 @@
 <section class="allocations-page">
-  <!-- PAGE HEADER -->
   <div class="page-header">
     <div class="page-heading">
       <span class="eyebrow">RESOURCE MANAGEMENT</span>
@@ -10,11 +9,9 @@
     <p-button label="Create Allocation" icon="pi pi-plus" routerLink="/allocations/new" />
   </div>
 
-  <!-- ALLOCATION ERROR -->
   @if (errorMessage()) {
     <div class="error-container">
       <p-message severity="error" [text]="errorMessage()!" />
-
       <p-button
         label="Retry"
         icon="pi pi-refresh"
@@ -26,7 +23,6 @@
   }
 
   <div class="allocations-card">
-    <!-- CARD HEADER -->
     <div class="card-header">
       <div>
         <h2>All Allocations</h2>
@@ -36,7 +32,6 @@
       <span class="allocation-count"> {{ totalRecords() }} Allocations </span>
     </div>
 
-    <!-- COMPACT FILTER ERROR -->
     @if (filterError()) {
       <div class="filter-error-bar">
         <div class="filter-error-message">
@@ -56,7 +51,6 @@
       </div>
     }
 
-    <!-- FILTER TOOLBAR -->
     <div class="filter-toolbar">
       <p-select
         [options]="employees()"
@@ -130,7 +124,6 @@
       />
     </div>
 
-    <!-- MULTI-SORT INSTRUCTION -->
     <div class="sort-hint">
       <i class="pi pi-info-circle"></i>
       <span>
@@ -138,7 +131,6 @@
       </span>
     </div>
 
-    <!-- TABLE -->
     <p-table
       #allocationTable
       [value]="allocations()"
@@ -180,15 +172,25 @@
       <ng-template #body let-allocation>
         <tr class="allocation-row" (dblclick)="viewAllocation(allocation.id)">
           <td>
-            <span class="row-primary-text">
+            <a
+              class="row-primary-text allocation-link"
+              [routerLink]="['/employees', allocation.employee.id]"
+              (click)="$event.stopPropagation()"
+              (dblclick)="$event.stopPropagation()"
+            >
               {{ allocation.employee.fullName }}
-            </span>
+            </a>
           </td>
 
           <td>
-            <span class="row-primary-text">
+            <a
+              class="row-primary-text allocation-link"
+              [routerLink]="['/projects', allocation.project.id]"
+              (click)="$event.stopPropagation()"
+              (dblclick)="$event.stopPropagation()"
+            >
               {{ allocation.project.name }}
-            </span>
+            </a>
           </td>
 
           <td>{{ allocation.skill.name }}</td>
@@ -228,17 +230,18 @@
                 (onClick)="viewAllocation(allocation.id)"
               />
 
-              <p-button
-                icon="pi pi-pencil"
-                severity="secondary"
-                [text]="true"
-                [rounded]="true"
-                [disabled]="!allocation.canEdit"
-                [pTooltip]="allocation.canEdit ? 'Edit Allocation' : 'Editing is not available'"
-                tooltipPosition="top"
-                ariaLabel="Edit Allocation"
-                (onClick)="editAllocation(allocation.id)"
-              />
+              @if (allocation.canEdit) {
+                <p-button
+                  icon="pi pi-pencil"
+                  severity="secondary"
+                  [text]="true"
+                  [rounded]="true"
+                  pTooltip="Edit Allocation"
+                  tooltipPosition="top"
+                  ariaLabel="Edit Allocation"
+                  (onClick)="editAllocation(allocation.id)"
+                />
+              }
             </div>
           </td>
         </tr>

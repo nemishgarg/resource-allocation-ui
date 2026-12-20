@@ -64,12 +64,13 @@
     margin: 0;
     font-size: 1.05rem;
     font-weight: 650;
+    color: var(--p-text-color);
   }
 
   p {
     margin: 0.4rem 0 0;
-    color: var(--p-text-muted-color);
     font-size: 0.825rem;
+    color: var(--p-text-muted-color);
   }
 }
 
@@ -82,6 +83,8 @@
   font-size: 0.75rem;
   font-weight: 650;
 }
+
+/* FILTERS */
 
 .filter-toolbar {
   display: flex;
@@ -97,142 +100,6 @@
   }
 }
 
-.primary-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-
-  strong {
-    font-size: 0.825rem;
-    font-weight: 600;
-    color: var(--p-text-color);
-  }
-
-  span {
-    font-size: 0.75rem;
-    color: var(--p-text-muted-color);
-  }
-}
-
-.allocation-percentage {
-  font-weight: 650;
-  color: var(--p-primary-color);
-}
-
-.muted-text {
-  color: var(--p-text-muted-color);
-  font-size: 0.8rem;
-}
-
-.action-column {
-  width: 120px;
-  text-align: center;
-}
-
-.empty-state {
-  padding: 3rem 1rem;
-  text-align: center;
-
-  i {
-    display: block;
-    font-size: 2.5rem;
-    color: var(--p-text-muted-color);
-  }
-
-  h3 {
-    margin: 1rem 0 0;
-    font-size: 1rem;
-  }
-
-  p {
-    margin: 0.5rem 0 0;
-    color: var(--p-text-muted-color);
-    font-size: 0.85rem;
-  }
-}
-
-.error-container {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-
-:host ::ng-deep {
-  .p-datatable-table-container {
-    overflow-x: auto;
-  }
-
-  .p-datatable-thead > tr > th {
-    padding: 0.55rem 0.85rem;
-    font-size: 0.75rem;
-    white-space: nowrap;
-  }
-
-  .p-datatable-tbody > tr > td {
-    padding: 0.35rem 0.85rem;
-    font-size: 0.825rem;
-    vertical-align: middle;
-  }
-
-  .p-paginator {
-    border-top: 1px solid var(--p-content-border-color);
-    padding: 0.5rem;
-  }
-}
-
-@keyframes page-enter {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (max-width: 768px) {
-  .page-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .filter-toolbar {
-    padding: 1rem;
-  }
-
-  .filter-toolbar p-select {
-    flex: 1 1 100%;
-  }
-
-  .card-header {
-    padding: 1.25rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .allocations-page {
-    animation: none;
-  }
-}
-
-.sort-hint {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.65rem 1.5rem;
-  color: var(--p-text-muted-color);
-  font-size: 0.75rem;
-
-  i {
-    color: var(--p-primary-color);
-    font-size: 0.8rem;
-  }
-}
-
-/* Compact, aligned filter error */
 .filter-error-bar {
   display: flex;
   align-items: center;
@@ -260,29 +127,276 @@
   flex-shrink: 0;
 }
 
-/* Compact single-line table rows */
+/* TABLE CONTENT */
+
 .row-primary-text {
-  font-size: 0.825rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--p-text-color);
+}
+
+.allocation-link {
+  display: inline-block;
+  max-width: 100%;
+  color: var(--p-text-color);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    color: var(--p-primary-color);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+.allocation-percentage {
+  font-weight: 650;
+  color: var(--p-primary-color);
+}
+
+.muted-text {
+  color: var(--p-text-muted-color);
+  font-size: 0.825rem;
 }
 
 .allocation-row {
   cursor: pointer;
 }
 
-.row-actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0.15rem;
+.action-column {
+  width: 110px;
+  min-width: 110px;
+  text-align: center;
 }
 
+.row-actions {
+  display: grid;
+  grid-template-columns: 1.75rem 1.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 1.75rem;
+}
+
+.sort-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.5rem;
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+
+  i {
+    color: var(--p-primary-color);
+    font-size: 0.8rem;
+  }
+}
+
+/* EMPTY AND ERROR STATES */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+  text-align: center;
+
+  i {
+    font-size: 2.5rem;
+    color: var(--p-text-muted-color);
+    opacity: 0.6;
+  }
+
+  h3 {
+    margin: 1.25rem 0 0;
+    font-size: 1rem;
+    font-weight: 650;
+    color: var(--p-text-color);
+  }
+
+  p {
+    margin: 0.5rem 0 0;
+    color: var(--p-text-muted-color);
+    font-size: 0.85rem;
+  }
+}
+
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+/* PRIMENG TABLE AND PAGINATOR */
+
 :host ::ng-deep {
-  .p-datatable-tbody > tr > td {
-    padding: 0.4rem 0.85rem;
-    font-size: 0.825rem;
+  .p-datatable-wrapper,
+  .p-datatable-table-container {
+    overflow-x: auto;
+  }
+
+  .p-datatable-thead > tr > th {
+    padding: 0.55rem 0.85rem;
+    background: var(--p-content-hover-background);
+    color: var(--p-text-color);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--p-content-border-color);
+  }
+
+  .p-datatable-thead .p-sortable-column-icon {
+    font-size: 0.8rem;
     vertical-align: middle;
+  }
+
+  .p-datatable-tbody > tr > td {
+    padding: 0.25rem 0.85rem;
+    font-size: 0.825rem;
+    line-height: 1.3;
+    vertical-align: middle;
+    border-color: var(--p-content-border-color);
+  }
+
+  .p-datatable-tbody > tr {
+    transition: background 150ms ease;
+  }
+
+  .p-datatable-tbody > tr:hover {
+    background: var(--p-content-hover-background);
+  }
+
+  .row-actions .p-button {
+    width: 1.75rem;
+    height: 1.75rem;
+    min-width: 1.75rem;
+    padding: 0;
+  }
+
+  .row-actions .p-button .p-button-icon {
+    font-size: 0.8rem;
+  }
+
+  .p-datatable-tbody .p-tag {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    line-height: 1.2;
+  }
+
+  /* PAGINATOR */
+
+  .p-paginator {
+    border-top: 1px solid var(--p-content-border-color);
+    padding: 0.5rem;
+    border-radius: 0 0 1rem 1rem;
+    font-size: 0.75rem;
+    align-items: center;
+  }
+
+  /* Page number and navigation buttons */
+  .p-paginator-page,
+  .p-paginator-first,
+  .p-paginator-prev,
+  .p-paginator-next,
+  .p-paginator-last {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0;
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+
+  /* Current page report */
+  .p-paginator-current {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  /* Rows-per-page select */
+  .p-paginator .p-select {
+    display: inline-flex;
+    align-items: center;
+    height: 2rem;
+    min-height: 2rem;
+    font-size: 0.75rem;
+  }
+
+  /* Selected dropdown value */
+  .p-paginator .p-select-label {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+
+  /* Dropdown trigger */
+  .p-paginator .p-select-dropdown {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+  }
+}
+
+/* ANIMATION */
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+  .allocations-page {
+    gap: 1.25rem;
+  }
+
+  .page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .card-header {
+    padding: 1.25rem;
+  }
+
+  .allocation-count {
+    font-size: 0.7rem;
+  }
+
+  .filter-toolbar {
+    padding: 1rem;
+
+    p-select {
+      flex: 1 1 100%;
+    }
+  }
+
+  :host ::ng-deep .p-paginator {
+    gap: 0.5rem;
   }
 }
 
@@ -297,40 +411,8 @@
   }
 }
 
-:host ::ng-deep {
-  .p-datatable-tbody > tr.allocation-row {
-    cursor: pointer;
-    transition: background-color 150ms ease;
-
-    > td {
-      padding: 0.3rem 0.85rem;
-      height: 38px;
-      font-size: 0.825rem;
-      vertical-align: middle;
-      white-space: nowrap;
-    }
-
-    &:hover > td {
-      background: var(--p-content-hover-background);
-    }
+@media (prefers-reduced-motion: reduce) {
+  .allocations-page {
+    animation: none;
   }
-
-  .allocation-row .p-button {
-    width: 1.8rem;
-    height: 1.8rem;
-    padding: 0;
-  }
-}
-
-.row-actions {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.15rem;
-}
-
-.row-primary-text {
-  font-size: 0.825rem;
-  font-weight: 600;
-  color: var(--p-text-color);
 }

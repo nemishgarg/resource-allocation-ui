@@ -9,10 +9,7 @@
       @if (project(); as p) {
         <div class="title-row">
           <div>
-            <span class="eyebrow">
-              {{ p.projectCode }}
-            </span>
-
+            <span class="eyebrow">{{ p.projectCode }}</span>
             <h1>{{ p.name }}</h1>
           </div>
 
@@ -29,8 +26,23 @@
       }
     </div>
 
-    @if (project() && canEdit()) {
-      <p-button label="Edit Project" icon="pi pi-pencil" (onClick)="editProject()" />
+    @if (project(); as p) {
+      <div class="header-actions">
+        @if (authService.isAdmin() || authService.isManager()) {
+          <p-button
+            label="View Allocations"
+            icon="pi pi-users"
+            severity="secondary"
+            [outlined]="true"
+            [routerLink]="['/allocations']"
+            [queryParams]="{ projectId: p.id }"
+          />
+        }
+
+        @if (canEdit()) {
+          <p-button label="Edit Project" icon="pi pi-pencil" (onClick)="editProject()" />
+        }
+      </div>
     }
   </header>
 
@@ -57,7 +69,6 @@
     </div>
   } @else if (project(); as p) {
     <!-- PROJECT OVERVIEW -->
-
     <div class="detail-card">
       <div class="section-heading">
         <div class="section-icon">
@@ -90,7 +101,6 @@
 
         <div class="detail-field">
           <span class="field-label">Target End Date</span>
-
           <span class="field-value">
             @if (p.targetEndDate) {
               {{ p.targetEndDate | date: 'dd MMM yyyy' : 'UTC' }}
@@ -102,7 +112,6 @@
 
         <div class="detail-field description-field full-width">
           <span class="field-label">Description</span>
-
           <span class="field-value description-text">
             {{ p.description || 'No description provided.' }}
           </span>
@@ -111,7 +120,6 @@
     </div>
 
     <!-- RESOURCE REQUIREMENTS -->
-
     <div class="detail-card">
       <div class="section-heading">
         <div class="section-icon">
@@ -126,25 +134,18 @@
 
       <div class="capacity-summary">
         <div class="summary-item">
-          <span class="summary-label"> Required Skills </span>
-
-          <strong>
-            {{ p.requirements.length }}
-          </strong>
+          <span class="summary-label">Required Skills</span>
+          <strong>{{ p.requirements.length }}</strong>
         </div>
 
         <div class="summary-item">
-          <span class="summary-label"> Total Required Capacity </span>
-
-          <strong> {{ totalRequiredCapacity() }}% </strong>
+          <span class="summary-label">Total Required Capacity</span>
+          <strong>{{ totalRequiredCapacity() }}%</strong>
         </div>
 
         <div class="summary-item">
-          <span class="summary-label"> Required FTE </span>
-
-          <strong>
-            {{ totalRequiredFte() | number: '1.1-2' }}
-          </strong>
+          <span class="summary-label">Required FTE</span>
+          <strong>{{ totalRequiredFte() | number: '1.1-2' }}</strong>
         </div>
       </div>
 

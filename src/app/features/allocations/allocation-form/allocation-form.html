@@ -1,5 +1,4 @@
 <section class="allocation-form-page">
-  <!-- PAGE HEADER -->
   <header class="page-header">
     <div>
       <a [routerLink]="cancelRoute()" class="back-link">
@@ -21,7 +20,6 @@
     </div>
   </header>
 
-  <!-- ERROR -->
   @if (errorMessage()) {
     <div class="error-container">
       <p-message severity="error" [text]="errorMessage()!" />
@@ -44,7 +42,6 @@
     </div>
   }
 
-  <!-- LOADING -->
   @if (loading()) {
     <div class="form-card">
       <p-skeleton width="35%" height="2rem" />
@@ -52,10 +49,7 @@
       <p-skeleton height="3rem" styleClass="mt-4" />
       <p-skeleton height="3rem" styleClass="mt-4" />
     </div>
-  }
-
-  <!-- FORM -->
-  @else if (
+  } @else if (
     (!isEditMode() && !errorMessage()) ||
     (allocation() &&
       !isTerminalProject() &&
@@ -77,7 +71,6 @@
         </div>
 
         <div class="form-grid">
-          <!-- EMPLOYEE -->
           <div class="form-field" data-field="employeeId">
             <label for="employeeId"> Employee <span class="required">*</span> </label>
 
@@ -106,7 +99,6 @@
             }
           </div>
 
-          <!-- PROJECT -->
           <div class="form-field" data-field="projectId">
             <label for="projectId"> Project <span class="required">*</span> </label>
 
@@ -135,7 +127,6 @@
             }
           </div>
 
-          <!-- SKILL -->
           <div class="form-field" data-field="skillId">
             <label for="skillId"> Skill <span class="required">*</span> </label>
 
@@ -154,7 +145,7 @@
             />
 
             @if (employeeDetailsLoading() || projectDetailsLoading()) {
-              <small class="field-hint"> Loading eligible skills... </small>
+              <small class="field-hint">Loading eligible skills...</small>
             } @else if (!selectedEmployee() || !selectedProject()) {
               <small class="field-hint">
                 Select an employee and project to view eligible skills.
@@ -170,11 +161,10 @@
             }
 
             @if (form.controls.skillId.invalid && form.controls.skillId.touched) {
-              <small class="field-error"> Please select a skill. </small>
+              <small class="field-error">Please select a skill.</small>
             }
           </div>
 
-          <!-- ALLOCATION PERCENTAGE -->
           <div class="form-field" data-field="allocationPercentage">
             <label for="allocationPercentage">
               Allocation Percentage <span class="required">*</span>
@@ -259,7 +249,6 @@
             </div>
           </div>
 
-          <!-- PROJECT RESOURCE REQUIREMENTS -->
           <div class="project-requirements">
             <h3>Project Resource Requirements</h3>
 
@@ -280,9 +269,7 @@
               <ng-template #body let-requirement>
                 <tr>
                   <td>{{ requirement.skillName }}</td>
-
                   <td>{{ requirement.requiredCapacityPercentage }}%</td>
-
                   <td>
                     {{ requirement.requiredCapacityPercentage / 100 | number: '1.1-2' }}
                   </td>
@@ -326,7 +313,6 @@
         </div>
 
         <div class="form-grid">
-          <!-- START DATE -->
           <div class="form-field" data-field="startDate">
             <label for="startDate"> Start Date <span class="required">*</span> </label>
 
@@ -343,15 +329,13 @@
             />
 
             @if (form.controls.startDate.invalid && form.controls.startDate.touched) {
-              <small class="field-error"> Start date is required. </small>
+              <small class="field-error">Start date is required.</small>
             }
           </div>
 
-          <!-- END DATE -->
           <div class="form-field" data-field="endDate">
             <label for="endDate">
               End Date
-
               @if (selectedProject()?.targetEndDate) {
                 <span class="required">*</span>
               }
@@ -392,7 +376,6 @@
         </p>
       </div>
 
-      <!-- ACTIONS -->
       <div class="form-actions">
         <p-button
           label="Cancel"
@@ -410,6 +393,7 @@
           [disabled]="
             loading() ||
             submitting() ||
+            reviewDialogVisible() ||
             employeeDetailsLoading() ||
             projectDetailsLoading() ||
             !selectedEmployee() ||
@@ -422,3 +406,93 @@
     </form>
   }
 </section>
+
+<!-- EDIT REVIEW DIALOG -->
+<p-dialog
+  header="Review Allocation Changes"
+  [visible]="reviewDialogVisible()"
+  (visibleChange)="onReviewDialogVisibleChange($event)"
+  [modal]="true"
+  appendTo="body"
+  position="center"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!submitting()"
+  [closeOnEscape]="!submitting()"
+  [dismissableMask]="false"
+  [style]="{
+    width: '36rem',
+    maxWidth: 'calc(100vw - 2rem)',
+  }"
+>
+  @if (allocation(); as a) {
+    <div class="allocation-review">
+      <p class="review-intro">Review the allocation details before saving your changes.</p>
+
+      <div class="review-context">
+        <div>
+          <span class="review-label">Employee</span>
+          <strong>{{ a.employee.fullName }}</strong>
+        </div>
+
+        <div>
+          <span class="review-label">Project</span>
+          <strong>{{ a.project.name }}</strong>
+        </div>
+      </div>
+
+      <div class="review-table-wrapper">
+        <table class="review-table">
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Previous</th>
+              <th scope="col">New</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (field of reviewFields(); track field.label) {
+              <tr [class.changed-row]="field.changed">
+                <th scope="row">
+                  {{ field.label }}
+                </th>
+
+                <td>{{ field.previous }}</td>
+
+                <td>
+                  <span [class.changed-value]="field.changed">
+                    {{ field.proposed }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <p class="review-note">
+        <i class="pi pi-info-circle"></i>
+        Changes will still be checked against allocation and utilization rules.
+      </p>
+    </div>
+  }
+
+  <ng-template #footer>
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="submitting()"
+      (onClick)="cancelEditReview()"
+    />
+
+    <p-button
+      label="Confirm Changes"
+      icon="pi pi-check"
+      [loading]="submitting()"
+      [disabled]="submitting()"
+      (onClick)="confirmEditReview()"
+    />
+  </ng-template>
+</p-dialog>

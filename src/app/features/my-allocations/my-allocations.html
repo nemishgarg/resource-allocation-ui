@@ -1,1 +1,225 @@
-<p>my-allocations works!</p>
+<section class="my-allocations-page">
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div class="page-heading">
+      <span class="eyebrow">MY WORKSPACE</span>
+      <h1>My Allocations</h1>
+      <p>View your project assignments and allocated capacity.</p>
+    </div>
+  </div>
+
+  <!-- ERROR -->
+  @if (errorMessage()) {
+    <div class="error-container">
+      <p-message severity="error" [text]="errorMessage()!" />
+
+      <p-button
+        label="Retry"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="loadAllocations()"
+      />
+    </div>
+  }
+
+  <!-- CARD -->
+  <div class="my-allocations-card">
+    <div class="card-header">
+      <div>
+        <h2>My Assignments</h2>
+        <p>Your current, upcoming, and completed project allocations.</p>
+      </div>
+
+      <span class="allocation-count"> {{ totalRecords() }} Allocations </span>
+    </div>
+
+    <!-- FILTER ERROR -->
+    @if (filterError()) {
+      <div class="filter-error-bar">
+        <div class="filter-error-message">
+          <i class="pi pi-exclamation-circle"></i>
+          <span>{{ filterError() }}</span>
+        </div>
+
+        <p-button
+          label="Retry Filters"
+          icon="pi pi-refresh"
+          severity="danger"
+          [outlined]="true"
+          size="small"
+          [disabled]="filtersLoading()"
+          (onClick)="loadFilterOptions()"
+        />
+      </div>
+    }
+
+    <!-- FILTER TOOLBAR -->
+    <div class="filter-toolbar">
+      <!-- PROJECT -->
+      <p-select
+        [options]="projects()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="All Projects"
+        [filter]="true"
+        filterBy="name,projectCode"
+        [showClear]="true"
+        [disabled]="filtersLoading() || !!filterError()"
+        [ngModel]="filters().projectId"
+        (ngModelChange)="updateFilter('projectId', $event)"
+        appendTo="body"
+      />
+
+      <!-- SKILL -->
+      <p-select
+        [options]="skills()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="All Skills"
+        [filter]="true"
+        filterBy="name"
+        [showClear]="true"
+        [disabled]="filtersLoading() || !!filterError()"
+        [ngModel]="filters().skillId"
+        (ngModelChange)="updateFilter('skillId', $event)"
+        appendTo="body"
+      />
+
+      <!-- STATUS -->
+      <p-select
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="All Statuses"
+        [showClear]="true"
+        [ngModel]="filters().status"
+        (ngModelChange)="updateFilter('status', $event)"
+        appendTo="body"
+      />
+
+      <!-- CLEAR FILTERS -->
+      <p-button
+        label="Clear Filters"
+        icon="pi pi-filter-slash"
+        severity="secondary"
+        [text]="true"
+        [disabled]="!hasActiveFilters()"
+        (onClick)="clearFilters()"
+      />
+
+      <!-- RESET SORT -->
+      <p-button
+        label="Reset Sort"
+        icon="pi pi-sort-alt"
+        severity="secondary"
+        [text]="true"
+        [disabled]="!hasCustomSorting()"
+        (onClick)="resetSorting()"
+      />
+    </div>
+
+    <!-- MULTI-SORT INSTRUCTION -->
+    <div class="sort-hint">
+      <i class="pi pi-info-circle"></i>
+      <span>
+        Hold Ctrl (or Command on Mac) and click column headers to sort by multiple columns.
+      </span>
+    </div>
+
+    <!-- TABLE -->
+    <p-table
+      #myAllocationsTable
+      [value]="allocations()"
+      [lazy]="true"
+      [paginator]="true"
+      sortMode="multiple"
+      [rows]="pageSize()"
+      [first]="currentPage() * pageSize()"
+      [totalRecords]="totalRecords()"
+      [rowsPerPageOptions]="pageSizeOptions"
+      [loading]="loading()"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} allocations"
+      [tableStyle]="{ 'min-width': '760px' }"
+      paginatorDropdownAppendTo="body"
+      (onLazyLoad)="onLazyLoad($event)"
+    >
+      <!-- TABLE HEADER -->
+      <ng-template #header>
+        <tr>
+          <th pSortableColumn="projectName">Project <p-sortIcon field="projectName" /></th>
+
+          <th pSortableColumn="skillName">Skill <p-sortIcon field="skillName" /></th>
+
+          <th pSortableColumn="allocationPercentage">
+            Allocation <p-sortIcon field="allocationPercentage" />
+          </th>
+
+          <th pSortableColumn="startDate">Start Date <p-sortIcon field="startDate" /></th>
+
+          <th pSortableColumn="endDate">End Date <p-sortIcon field="endDate" /></th>
+
+          <th>Status</th>
+        </tr>
+      </ng-template>
+
+      <!-- TABLE BODY -->
+      <ng-template #body let-allocation>
+        <tr>
+          <!-- PROJECT LINK -->
+          <td>
+            <a
+              class="project-name project-link"
+              [routerLink]="['/projects', allocation.project.id]"
+            >
+              {{ allocation.project.name }}
+            </a>
+          </td>
+
+          <!-- SKILL -->
+          <td>{{ allocation.skill.name }}</td>
+
+          <!-- PERCENTAGE -->
+          <td>
+            <span class="allocation-percentage"> {{ allocation.allocationPercentage }}% </span>
+          </td>
+
+          <!-- START DATE -->
+          <td>
+            {{ allocation.startDate | date: 'dd MMM yyyy' : 'UTC' }}
+          </td>
+
+          <!-- END DATE -->
+          <td>
+            @if (allocation.endDate) {
+              {{ allocation.endDate | date: 'dd MMM yyyy' : 'UTC' }}
+            } @else {
+              <span class="muted-text">Open-ended</span>
+            }
+          </td>
+
+          <!-- STATUS -->
+          <td>
+            @let status = getAllocationStatus(allocation);
+
+            <p-tag [value]="status" [severity]="getStatusSeverity(status)" [rounded]="true" />
+          </td>
+        </tr>
+      </ng-template>
+
+      <!-- EMPTY STATE -->
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="6">
+            <div class="empty-state">
+              <i class="pi pi-calendar-times"></i>
+              <h3>No allocations found</h3>
+              <p>Your assignments will appear here when a manager allocates you to a project.</p>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+</section>

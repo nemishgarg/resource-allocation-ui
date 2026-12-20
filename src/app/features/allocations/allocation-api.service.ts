@@ -17,6 +17,12 @@ import {
   UpdateAllocationRequest,
 } from './allocation.models';
 
+interface MyAllocationFilters {
+  projectId: number | null;
+  skillId: number | null;
+  status: AllocationFilters['status'];
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -59,6 +65,33 @@ export class AllocationApiService {
     return this.http.get<PageResponse<AllocationResponse>>(this.allocationUrl, { params });
   }
 
+  getMyAllocations(
+    page: number,
+    size: number,
+    filters: MyAllocationFilters,
+    sorts: AllocationSort[],
+  ): Observable<PageResponse<AllocationResponse>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+
+    if (filters.projectId !== null) {
+      params = params.set('projectId', filters.projectId);
+    }
+
+    if (filters.skillId !== null) {
+      params = params.set('skillId', filters.skillId);
+    }
+
+    if (filters.status !== null) {
+      params = params.set('status', filters.status);
+    }
+
+    for (const sort of sorts) {
+      params = params.append('sort', `${sort.field},${sort.order === 1 ? 'asc' : 'desc'}`);
+    }
+
+    return this.http.get<PageResponse<AllocationResponse>>(`${this.allocationUrl}/me`, { params });
+  }
+
   getAllocationById(allocationId: number): Observable<AllocationResponse> {
     return this.http.get<AllocationResponse>(`${this.allocationUrl}/${allocationId}`);
   }
@@ -88,5 +121,9 @@ export class AllocationApiService {
     request: UpdateAllocationRequest,
   ): Observable<AllocationResponse> {
     return this.http.put<AllocationResponse>(`${this.allocationUrl}/${allocationId}`, request);
+  }
+
+  deleteAllocation(allocationId: number): Observable<void> {
+    return this.http.delete<void>(`${this.allocationUrl}/${allocationId}`);
   }
 }

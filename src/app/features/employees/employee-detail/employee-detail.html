@@ -26,11 +26,20 @@
       }
     </div>
 
-    <!-- ADMIN ACTIONS -->
     @if (employee(); as e) {
-      @if (authService.isAdmin()) {
-        <div class="header-actions">
-          <!-- MANAGE ROLES -->
+      <div class="header-actions">
+        @if (authService.isAdmin() || authService.isManager()) {
+          <p-button
+            label="View Allocations"
+            icon="pi pi-calendar"
+            severity="secondary"
+            [outlined]="true"
+            [routerLink]="['/allocations']"
+            [queryParams]="{ employeeId: e.id }"
+          />
+        }
+
+        @if (authService.isAdmin()) {
           @if (e.employmentStatus === 'ACTIVE') {
             <p-button
               label="Manage Roles"
@@ -40,10 +49,7 @@
               [disabled]="deactivating()"
               (onClick)="rolesDialogOpen.set(true)"
             />
-          }
 
-          <!-- DEACTIVATE EMPLOYEE -->
-          @if (e.employmentStatus === 'ACTIVE') {
             <p-button
               label="Deactivate Employee"
               icon="pi pi-user-minus"
@@ -55,19 +61,18 @@
             />
           }
 
-          <!-- EDIT EMPLOYEE -->
           <p-button
             label="Edit Employee"
             icon="pi pi-pencil"
             [routerLink]="['/employees', e.id, 'edit']"
             [disabled]="deactivating()"
           />
-        </div>
-      }
+        }
+      </div>
     }
   </header>
 
-  <!-- LOADING STATE -->
+  <!-- LOADING -->
   @if (loading()) {
     <div class="detail-card">
       <p-skeleton width="35%" height="2rem" />
@@ -77,7 +82,7 @@
     </div>
   }
 
-  <!-- ERROR STATE -->
+  <!-- ERROR -->
   @else if (errorMessage()) {
     <div class="error-state">
       <p-message severity="error" [text]="errorMessage()!" />
@@ -96,7 +101,6 @@
 
   <!-- EMPLOYEE DETAILS -->
   @else if (employee(); as e) {
-    <!-- EMPLOYEE OVERVIEW -->
     <div class="detail-card">
       <div class="section-heading">
         <div class="section-icon">
@@ -148,7 +152,7 @@
       </div>
     </div>
 
-    <!-- EMPLOYEE SKILLS -->
+    <!-- SKILLS -->
     <div class="detail-card">
       <div class="section-heading">
         <div class="section-icon">
@@ -174,7 +178,7 @@
   }
 </section>
 
-<!-- MANAGE ROLES DIALOG -->
+<!-- MANAGE ROLES -->
 @if (employee(); as e) {
   @if (rolesDialogOpen() && authService.isAdmin() && e.employmentStatus === 'ACTIVE') {
     <app-employee-roles-dialog
@@ -185,5 +189,5 @@
   }
 }
 
-<!-- EMPLOYEE DEACTIVATION CONFIRMATION -->
+<!-- DEACTIVATION CONFIRMATION -->
 <p-confirmdialog />

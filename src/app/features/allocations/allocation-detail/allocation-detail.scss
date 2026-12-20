@@ -11,6 +11,8 @@
   animation: page-enter 400ms ease-out;
 }
 
+/* PAGE HEADER */
+
 .page-header {
   display: flex;
   justify-content: space-between;
@@ -30,12 +32,19 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--p-text-muted-color);
+  color: var(--p-primary-color);
   text-decoration: none;
   font-size: 0.825rem;
+  font-weight: 500;
 
   &:hover {
-    color: var(--p-primary-color);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 3px;
+    border-radius: 3px;
   }
 }
 
@@ -59,6 +68,15 @@
   color: var(--p-text-muted-color);
   font-size: 0.9rem;
 }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* DETAILS CARD */
 
 .detail-card {
   padding: 1.5rem;
@@ -152,6 +170,74 @@
   gap: 1rem;
 }
 
+/* DELETE CONFIRMATION */
+
+.delete-confirmation-content {
+  width: 100%;
+  min-width: 0;
+}
+
+.delete-intro {
+  margin: 0 0 1rem;
+  color: var(--p-text-color);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.delete-allocation-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.75rem;
+  background: var(--p-content-hover-background);
+}
+
+.delete-summary-row {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+
+  span {
+    color: var(--p-text-muted-color);
+    font-size: 0.8rem;
+  }
+
+  strong {
+    color: var(--p-text-color);
+    font-size: 0.825rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.delete-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border-radius: 0.65rem;
+  background: var(--p-red-50);
+  color: var(--p-red-700);
+
+  i {
+    flex-shrink: 0;
+    margin-top: 0.15rem;
+    font-size: 0.9rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.55;
+  }
+}
+
+/* ANIMATION */
+
 @keyframes page-enter {
   from {
     opacity: 0;
@@ -164,9 +250,15 @@
   }
 }
 
+/* RESPONSIVE */
+
 @media (max-width: 768px) {
   .page-header {
     flex-direction: column;
+  }
+
+  .header-actions {
+    width: 100%;
   }
 
   .details-grid {
@@ -175,6 +267,13 @@
 
   .detail-card {
     padding: 1.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .delete-summary-row {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
   }
 }
 

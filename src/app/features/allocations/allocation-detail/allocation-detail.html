@@ -10,15 +10,9 @@
       @if (allocation(); as a) {
         <div class="title-row">
           <div>
-            <span class="eyebrow"> ALLOCATION #{{ a.id }} </span>
-
-            <h1>
-              {{ a.employee.fullName }}
-            </h1>
-
-            <p class="project-subtitle">
-              {{ a.project.name }}
-            </p>
+            <span class="eyebrow">ALLOCATION #{{ a.id }}</span>
+            <h1>{{ a.employee.fullName }}</h1>
+            <p class="project-subtitle">{{ a.project.name }}</p>
           </div>
 
           @let status = getAllocationStatus(a);
@@ -34,15 +28,30 @@
       }
     </div>
 
-    <!-- EDIT ACTION -->
+    <!-- ACTIONS -->
     @if (allocation(); as a) {
-      @if (a.canEdit) {
-        <p-button
-          label="Edit Allocation"
-          icon="pi pi-pencil"
-          [routerLink]="['/allocations', a.id, 'edit']"
-        />
-      }
+      <div class="header-actions">
+        @if (a.canDelete) {
+          <p-button
+            label="Delete Allocation"
+            icon="pi pi-trash"
+            severity="danger"
+            [outlined]="true"
+            [loading]="deleting()"
+            [disabled]="deleting()"
+            (onClick)="confirmDeletion()"
+          />
+        }
+
+        @if (a.canEdit) {
+          <p-button
+            label="Edit Allocation"
+            icon="pi pi-pencil"
+            [routerLink]="['/allocations', a.id, 'edit']"
+            [disabled]="deleting()"
+          />
+        }
+      </div>
     }
   </header>
 
@@ -117,23 +126,18 @@
         <!-- SKILL -->
         <div class="detail-field">
           <span class="field-label">Skill</span>
-
-          <span class="field-value">
-            {{ a.skill.name }}
-          </span>
+          <span class="field-value">{{ a.skill.name }}</span>
         </div>
 
         <!-- ALLOCATION PERCENTAGE -->
         <div class="detail-field">
           <span class="field-label">Allocation Percentage</span>
-
           <span class="field-value percentage-value"> {{ a.allocationPercentage }}% </span>
         </div>
 
         <!-- START DATE -->
         <div class="detail-field">
           <span class="field-label">Start Date</span>
-
           <span class="field-value">
             {{ a.startDate | date: 'dd MMM yyyy' : 'UTC' }}
           </span>
@@ -142,7 +146,6 @@
         <!-- END DATE -->
         <div class="detail-field">
           <span class="field-label">End Date</span>
-
           <span class="field-value">
             @if (a.endDate) {
               {{ a.endDate | date: 'dd MMM yyyy' : 'UTC' }}
@@ -168,3 +171,63 @@
     </div>
   }
 </section>
+
+<!-- DELETE CONFIRMATION -->
+<p-confirmdialog
+  [style]="{
+    width: '30rem',
+    maxWidth: 'calc(100vw - 2rem)',
+  }"
+>
+  <ng-template #message>
+    @if (allocation(); as a) {
+      <div class="delete-confirmation-content">
+        <p class="delete-intro">Are you sure you want to permanently delete this allocation?</p>
+
+        <div class="delete-allocation-summary">
+          <div class="delete-summary-row">
+            <span>Employee</span>
+            <strong>{{ a.employee.fullName }}</strong>
+          </div>
+
+          <div class="delete-summary-row">
+            <span>Project</span>
+            <strong>{{ a.project.name }}</strong>
+          </div>
+
+          <div class="delete-summary-row">
+            <span>Skill</span>
+            <strong>{{ a.skill.name }}</strong>
+          </div>
+
+          <div class="delete-summary-row">
+            <span>Capacity</span>
+            <strong>{{ a.allocationPercentage }}%</strong>
+          </div>
+
+          <div class="delete-summary-row">
+            <span>Period</span>
+            <strong>
+              {{ a.startDate | date: 'dd MMM yyyy' : 'UTC' }}
+              to
+              @if (a.endDate) {
+                {{ a.endDate | date: 'dd MMM yyyy' : 'UTC' }}
+              } @else {
+                Open-ended
+              }
+            </strong>
+          </div>
+        </div>
+
+        <div class="delete-warning">
+          <i class="pi pi-exclamation-triangle"></i>
+
+          <p>
+            <strong>Permanent deletion.</strong>
+            This action cannot be undone and may affect historical resource reports.
+          </p>
+        </div>
+      </div>
+    }
+  </ng-template>
+</p-confirmdialog>

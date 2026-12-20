@@ -1,32 +1,51 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 
 import { AllocationApiService } from '../allocation-api.service';
+
 import { AllocationResponse, AllocationStatusFilter } from '../allocation.models';
 
 @Component({
   selector: 'app-allocation-detail',
-  imports: [DatePipe, RouterLink, ButtonModule, MessageModule, SkeletonModule, TagModule],
+  imports: [
+    DatePipe,
+    RouterLink,
+    ButtonModule,
+    ConfirmDialogModule,
+    MessageModule,
+    SkeletonModule,
+    TagModule,
+  ],
   templateUrl: './allocation-detail.html',
   styleUrl: './allocation-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AllocationDetail {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly allocationApi = inject(AllocationApiService);
+
+  private readonly confirmationService = inject(ConfirmationService);
+  private readonly messageService = inject(MessageService);
 
   readonly allocationId = signal<number | null>(null);
   readonly allocation = signal<AllocationResponse | null>(null);
 
   readonly loading = signal(false);
+  readonly deleting = signal(false);
+
   readonly errorMessage = signal<string | null>(null);
   readonly notFound = signal(false);
 
@@ -70,6 +89,70 @@ export class AllocationDetail {
           }
 
           this.errorMessage.set('Unable to load allocation details. Please try again.');
+        },
+      });
+  }
+
+  confirmDeletion(): void {
+    const allocation = this.allocation();
+
+    if (!allocation || !allocation.canDelete || this.deleting()) {
+      return;
+    }
+
+    const endDate = allocation.endDate ? ` to ${allocation.endDate}` : ' (open-ended)';
+
+    this.confirmationService.confirm({
+      header: 'Delete Allocation?',
+      message:
+        `Are you sure you want to permanently delete the allocation for ` +
+        `${allocation.employee.fullName} on ${allocation.project.name}? ` +
+        `Skill: ${allocation.skill.name}. ` +
+        `Capacity: ${allocation.allocationPercentage}%. ` +
+        `Period: ${allocation.startDate}${endDate}. ` +
+        `This action cannot be undone and may affect historical reports.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Delete Allocation',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.deleteAllocation(allocation.id),
+    });
+  }
+
+  private deleteAllocation(allocationId: number): void {
+    if (this.deleting()) {
+      return;
+    }
+
+    this.deleting.set(true);
+
+    this.allocationApi
+      .deleteAllocation(allocationId)
+      .pipe(finalize(() => this.deleting.set(false)))
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Allocation Deleted',
+            detail: 'Allocation deleted successfully.',
+            life: 4000,
+          });
+
+          this.router.navigate(['/allocations']);
+        },
+        error: (error: HttpErrorResponse) => {
+          const backendMessage = error.error?.message;
+
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Deletion Failed',
+            detail:
+              typeof backendMessage === 'string' && backendMessage.trim()
+                ? backendMessage
+                : 'Unable to delete allocation. Please try again.',
+            life: 5000,
+          });
         },
       });
   }

@@ -13,6 +13,7 @@ export interface AllocationResponse {
   startDate: string;
   endDate: string | null;
   canEdit: boolean;
+  canDelete: boolean;
 }
 
 export interface CreateAllocationRequest {

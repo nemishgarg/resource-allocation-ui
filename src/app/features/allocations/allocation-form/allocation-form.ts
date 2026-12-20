@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,7 +9,6 @@ import {
   inject,
   signal,
 } from '@angular/core';
-
 import {
   AbstractControl,
   FormBuilder,
@@ -16,7 +16,6 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -25,13 +24,13 @@ import { catchError, distinctUntilChanged, finalize, forkJoin, of, switchMap } f
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
+import { DialogModule } from 'primeng/dialog';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
-import { DecimalPipe, DatePipe } from '@angular/common';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
@@ -47,7 +46,6 @@ import type {
 import type { ProjectSummaryResponse } from '../../projects/project.models';
 
 import { AllocationApiService } from '../allocation-api.service';
-
 import {
   AllocationResponse,
   CreateAllocationRequest,
@@ -82,6 +80,13 @@ interface EditableAllocationValues {
   endDate: string | null;
 }
 
+interface ReviewField {
+  label: string;
+  previous: string;
+  proposed: string;
+  changed: boolean;
+}
+
 @Component({
   selector: 'app-allocation-form',
   imports: [
@@ -91,6 +96,7 @@ interface EditableAllocationValues {
     DecimalPipe,
     ButtonModule,
     DatePickerModule,
+    DialogModule,
     InputNumberModule,
     MessageModule,
     SelectModule,
@@ -122,7 +128,6 @@ export class AllocationForm {
 
   readonly loading = signal(false);
   readonly submitting = signal(false);
-
   readonly errorMessage = signal<string | null>(null);
   readonly selectionError = signal<string | null>(null);
 
@@ -135,11 +140,15 @@ export class AllocationForm {
   readonly employeeDetailsLoading = signal(false);
   readonly projectDetailsLoading = signal(false);
 
+  readonly reviewDialogVisible = signal(false);
+  readonly reviewFields = signal<ReviewField[]>([]);
+
+  private readonly pendingUpdate = signal<UpdateAllocationRequest | null>(null);
+
   readonly isEditMode = computed(() => this.allocationId() !== null);
 
   readonly isTerminalProject = computed(() => {
     const status = this.selectedProject()?.status;
-
     return status === 'COMPLETED' || status === 'CANCELLED';
   });
 
@@ -177,13 +186,11 @@ export class AllocationForm {
 
   readonly projectStartDate = computed(() => {
     const startDate = this.selectedProject()?.startDate;
-
     return startDate ? this.parseDate(startDate) : undefined;
   });
 
   readonly projectEndDate = computed(() => {
     const endDate = this.selectedProject()?.targetEndDate;
-
     return endDate ? this.parseDate(endDate) : undefined;
   });
 
@@ -210,7 +217,6 @@ export class AllocationForm {
     { validators: dateRangeValidator },
   );
 
-  // Track normalized form values rather than relying on form.dirty.
   private readonly currentEditableValues = signal<EditableAllocationValues>(
     this.getEditableValues(),
   );
@@ -256,9 +262,9 @@ export class AllocationForm {
   }
 
   private setupChangeTracking(): void {
-    this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      this.refreshChangeTracking();
-    });
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshChangeTracking());
   }
 
   private refreshChangeTracking(): void {
@@ -284,7 +290,6 @@ export class AllocationForm {
           this.selectedEmployee.set(null);
           this.employeeDetailsLoading.set(employeeId !== null);
           this.selectionError.set(null);
-
           this.refreshEligibleSkill();
 
           if (employeeId === null) {
@@ -296,7 +301,6 @@ export class AllocationForm {
               this.selectionError.set(
                 'Unable to load employee skills. Please select the employee again.',
               );
-
               return of(null);
             }),
           );
@@ -316,7 +320,6 @@ export class AllocationForm {
           this.selectedProject.set(null);
           this.projectDetailsLoading.set(projectId !== null);
           this.selectionError.set(null);
-
           this.refreshEligibleSkill();
 
           if (projectId === null) {
@@ -328,7 +331,6 @@ export class AllocationForm {
               this.selectionError.set(
                 'Unable to load project information. Please select the project again.',
               );
-
               return of(null);
             }),
           );
@@ -338,7 +340,6 @@ export class AllocationForm {
       .subscribe((project) => {
         this.selectedProject.set(project);
         this.projectDetailsLoading.set(false);
-
         this.updateEndDateRequirement();
         this.refreshEligibleSkill();
       });
@@ -392,11 +393,9 @@ export class AllocationForm {
       .subscribe({
         next: ({ allocation, employee, project }) => {
           this.allocation.set(allocation);
-
           this.selectedEmployee.set(employee);
           this.selectedProject.set(project);
 
-          // Keep selected names visible in disabled dropdowns.
           this.employees.set([allocation.employee]);
           this.projects.set([allocation.project]);
 
@@ -412,7 +411,6 @@ export class AllocationForm {
             { emitEvent: false },
           );
 
-          // Avoid triggering duplicate employee/project requests.
           this.form.controls.employeeId.disable({
             emitEvent: false,
           });
@@ -422,8 +420,6 @@ export class AllocationForm {
           });
 
           this.updateEndDateRequirement();
-
-          // Synchronize change tracking after initial population.
           this.refreshChangeTracking();
 
           if (this.isTerminalProject()) {
@@ -477,7 +473,6 @@ export class AllocationForm {
 
   private parseDate(value: string): Date {
     const [year, month, day] = value.split('-').map(Number);
-
     return new Date(year, month - 1, day);
   }
 
@@ -487,6 +482,29 @@ export class AllocationForm {
     const day = String(date.getDate()).padStart(2, '0');
 
     return `${year}-${month}-${day}`;
+  }
+
+  private displayDate(value: string | null): string {
+    if (!value) {
+      return 'Open-ended';
+    }
+
+    return new Intl.DateTimeFormat('en-GB', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    }).format(new Date(`${value}T00:00:00Z`));
+  }
+
+  private getSkillName(skillId: number): string {
+    const allocation = this.allocation();
+
+    if (allocation?.skill.id === skillId) {
+      return allocation.skill.name;
+    }
+
+    return this.eligibleSkills().find((skill) => skill.id === skillId)?.name ?? `Skill #${skillId}`;
   }
 
   private showValidationToast(): void {
@@ -510,11 +528,9 @@ export class AllocationForm {
 
     let invalidField = fieldOrder.find((fieldName) => {
       const control = this.form.get(fieldName);
-
       return control?.enabled && control.invalid;
     });
 
-    // Cross-field validation belongs to the End Date field.
     if (!invalidField && this.form.hasError('invalidDateRange')) {
       invalidField = 'endDate';
     }
@@ -525,7 +541,6 @@ export class AllocationForm {
 
     const targetField = invalidField;
 
-    // Allow Angular to render validation messages first.
     requestAnimationFrame(() => {
       const element = this.elementRef.nativeElement.querySelector(
         `[data-field="${targetField}"]`,
@@ -540,14 +555,11 @@ export class AllocationForm {
         block: 'center',
       });
 
-      // Focus the first invalid input without triggering another scroll.
       const input = element.querySelector(
         'input:not([disabled]), textarea:not([disabled]), [role="combobox"]:not([aria-disabled="true"])',
       ) as HTMLElement | null;
 
-      if (input) {
-        input.focus({ preventScroll: true });
-      }
+      input?.focus({ preventScroll: true });
     });
   }
 
@@ -571,10 +583,149 @@ export class AllocationForm {
       : 'Unable to create allocation. Please try again.';
   }
 
+  private buildReviewFields(
+    allocation: AllocationResponse,
+    proposed: UpdateAllocationRequest,
+  ): ReviewField[] {
+    return [
+      {
+        label: 'Skill',
+        previous: allocation.skill.name,
+        proposed: this.getSkillName(proposed.skillId),
+        changed: allocation.skill.id !== proposed.skillId,
+      },
+      {
+        label: 'Allocation',
+        previous: `${allocation.allocationPercentage}%`,
+        proposed: `${proposed.allocationPercentage}%`,
+        changed: allocation.allocationPercentage !== proposed.allocationPercentage,
+      },
+      {
+        label: 'Start Date',
+        previous: this.displayDate(allocation.startDate),
+        proposed: this.displayDate(proposed.startDate),
+        changed: allocation.startDate !== proposed.startDate,
+      },
+      {
+        label: 'End Date',
+        previous: this.displayDate(allocation.endDate),
+        proposed: this.displayDate(proposed.endDate),
+        changed: allocation.endDate !== proposed.endDate,
+      },
+    ];
+  }
+
+  private openEditReview(request: UpdateAllocationRequest): void {
+    const allocation = this.allocation();
+
+    if (!allocation || this.submitting() || this.reviewDialogVisible()) {
+      return;
+    }
+
+    // Capture the exact values that will be submitted.
+    const snapshot: UpdateAllocationRequest = { ...request };
+
+    this.pendingUpdate.set(snapshot);
+    this.reviewFields.set(this.buildReviewFields(allocation, snapshot));
+    this.reviewDialogVisible.set(true);
+  }
+
+  cancelEditReview(): void {
+    if (this.submitting()) {
+      return;
+    }
+
+    this.reviewDialogVisible.set(false);
+    this.pendingUpdate.set(null);
+    this.reviewFields.set([]);
+  }
+
+  onReviewDialogVisibleChange(visible: boolean): void {
+    if (!visible && this.submitting()) {
+      return;
+    }
+
+    if (!visible) {
+      this.cancelEditReview();
+    }
+  }
+
+  confirmEditReview(): void {
+    const allocationId = this.allocationId();
+    const request = this.pendingUpdate();
+
+    if (allocationId === null || !request || this.submitting() || !this.reviewDialogVisible()) {
+      return;
+    }
+
+    this.saveAllocation(this.allocationApi.updateAllocation(allocationId, request), true);
+  }
+
+  private saveAllocation(
+    request$: ReturnType<AllocationApiService['createAllocation']>,
+    isUpdate: boolean,
+  ): void {
+    if (this.submitting()) {
+      return;
+    }
+
+    this.submitting.set(true);
+    this.form.disable({ emitEvent: false });
+
+    request$
+      .pipe(
+        finalize(() => {
+          this.submitting.set(false);
+          this.form.enable({ emitEvent: false });
+
+          if (this.isEditMode()) {
+            this.form.controls.employeeId.disable({
+              emitEvent: false,
+            });
+            this.form.controls.projectId.disable({
+              emitEvent: false,
+            });
+          }
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (allocation) => {
+          this.reviewDialogVisible.set(false);
+          this.pendingUpdate.set(null);
+          this.reviewFields.set([]);
+
+          this.messageService.add({
+            severity: 'success',
+            summary: isUpdate ? 'Allocation Updated' : 'Allocation Created',
+            detail: isUpdate
+              ? 'Allocation updated successfully.'
+              : 'Allocation created successfully.',
+            life: 4000,
+          });
+
+          this.router.navigate(['/allocations', allocation.id]);
+        },
+        error: (error: HttpErrorResponse) => {
+          this.reviewDialogVisible.set(false);
+          this.pendingUpdate.set(null);
+          this.reviewFields.set([]);
+
+          this.messageService.add({
+            severity: 'error',
+            summary: isUpdate ? 'Update Failed' : 'Creation Failed',
+            detail: this.getSaveErrorMessage(error),
+            life: 5000,
+          });
+        },
+      });
+  }
+
   submit(): void {
     if (
       this.loading() ||
       this.submitting() ||
+      this.reviewDialogVisible() ||
       this.employeeDetailsLoading() ||
       this.projectDetailsLoading() ||
       (this.isEditMode() && !this.hasChanges())
@@ -648,74 +799,24 @@ export class AllocationForm {
       }
     }
 
-    const commonData = {
+    const commonData: UpdateAllocationRequest = {
       skillId: value.skillId,
       allocationPercentage: value.allocationPercentage,
       startDate,
       endDate,
     };
 
-    const allocationId = this.allocationId();
+    if (this.isEditMode()) {
+      this.openEditReview(commonData);
+      return;
+    }
 
-    const request$ =
-      allocationId !== null
-        ? this.allocationApi.updateAllocation(
-            allocationId,
-            commonData satisfies UpdateAllocationRequest,
-          )
-        : this.allocationApi.createAllocation({
-            ...commonData,
-            employeeId: value.employeeId,
-            projectId: value.projectId,
-          } satisfies CreateAllocationRequest);
+    const createRequest: CreateAllocationRequest = {
+      ...commonData,
+      employeeId: value.employeeId,
+      projectId: value.projectId,
+    };
 
-    this.submitting.set(true);
-
-    // Prevent programmatic disable from triggering selection listeners.
-    this.form.disable({ emitEvent: false });
-
-    request$
-      .pipe(
-        finalize(() => {
-          this.submitting.set(false);
-
-          this.form.enable({ emitEvent: false });
-
-          if (this.isEditMode()) {
-            this.form.controls.employeeId.disable({
-              emitEvent: false,
-            });
-
-            this.form.controls.projectId.disable({
-              emitEvent: false,
-            });
-          }
-        }),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (allocation) => {
-          this.messageService.add({
-            severity: 'success',
-            summary: allocationId !== null ? 'Allocation Updated' : 'Allocation Created',
-            detail:
-              allocationId !== null
-                ? 'Allocation updated successfully.'
-                : 'Allocation created successfully.',
-            life: 4000,
-          });
-
-          this.router.navigate(['/allocations', allocation.id]);
-        },
-
-        error: (error: HttpErrorResponse) => {
-          this.messageService.add({
-            severity: 'error',
-            summary: allocationId !== null ? 'Update Failed' : 'Creation Failed',
-            detail: this.getSaveErrorMessage(error),
-            life: 5000,
-          });
-        },
-      });
+    this.saveAllocation(this.allocationApi.createAllocation(createRequest), false);
   }
 }

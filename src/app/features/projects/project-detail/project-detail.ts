@@ -39,7 +39,7 @@ export class ProjectDetail {
   private readonly router = inject(Router);
   private readonly projectApi = inject(ProjectApiService);
 
-  private readonly authService = inject(AuthService);
+  readonly authService = inject(AuthService);
   private readonly currentUserService = inject(CurrentUserService);
 
   readonly loading = signal(false);

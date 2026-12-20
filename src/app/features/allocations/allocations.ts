@@ -11,9 +11,19 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { Subject, catchError, finalize, forkJoin, of, switchMap, tap } from 'rxjs';
+import {
+  Subject,
+  catchError,
+  distinctUntilChanged,
+  finalize,
+  forkJoin,
+  map,
+  of,
+  switchMap,
+  tap,
+} from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
@@ -40,18 +50,23 @@ interface StatusOption {
   value: AllocationStatusFilter;
 }
 
+interface RouteAllocationFilters {
+  employeeId: number | null;
+  projectId: number | null;
+}
+
 @Component({
   selector: 'app-allocations',
   imports: [
     DatePipe,
     FormsModule,
+    RouterLink,
     ButtonModule,
     MessageModule,
     SelectModule,
     TableModule,
     TagModule,
     TooltipModule,
-    RouterLink,
   ],
   templateUrl: './allocations.html',
   styleUrl: './allocations.scss',
@@ -61,6 +76,7 @@ export class Allocations {
   private readonly allocationApi = inject(AllocationApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   private readonly table = viewChild<Table>('allocationTable');
   private readonly reload$ = new Subject<void>();
@@ -106,8 +122,98 @@ export class Allocations {
   readonly hasCustomSorting = computed(() => this.sorts().length > 0);
 
   constructor() {
+    // Initialize URL filters before PrimeNG's first lazy-load event.
+    const initialRouteFilters = this.readRouteFilters();
+
+    this.filters.update((current) => ({
+      ...current,
+      ...initialRouteFilters,
+    }));
+
     this.setupAllocationLoading();
+    this.setupRouteFilterSynchronization();
     this.loadFilterOptions();
+  }
+
+  private parsePositiveId(value: string | null): number | null {
+    if (value === null || value.trim() === '') {
+      return null;
+    }
+
+    const id = Number(value);
+
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
+  }
+
+  private readRouteFilters(): RouteAllocationFilters {
+    const params = this.route.snapshot.queryParamMap;
+
+    return {
+      employeeId: this.parsePositiveId(params.get('employeeId')),
+      projectId: this.parsePositiveId(params.get('projectId')),
+    };
+  }
+
+  private setupRouteFilterSynchronization(): void {
+    this.route.queryParamMap
+      .pipe(
+        map((params): RouteAllocationFilters => ({
+          employeeId: this.parsePositiveId(params.get('employeeId')),
+          projectId: this.parsePositiveId(params.get('projectId')),
+        })),
+        distinctUntilChanged(
+          (previous, current) =>
+            previous.employeeId === current.employeeId && previous.projectId === current.projectId,
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((routeFilters) => {
+        const current = this.filters();
+
+        if (
+          current.employeeId === routeFilters.employeeId &&
+          current.projectId === routeFilters.projectId
+        ) {
+          return;
+        }
+
+        this.filters.update((filters) => ({
+          ...filters,
+          employeeId: routeFilters.employeeId,
+          projectId: routeFilters.projectId,
+        }));
+
+        this.resetPagination();
+
+        // Avoid duplicate initial requests before PrimeNG initializes.
+        if (this.initialized) {
+          this.loadAllocations();
+        }
+      });
+  }
+
+  private synchronizeFilterQueryParams(): void {
+    const { employeeId, projectId } = this.filters();
+
+    const currentParams = this.route.snapshot.queryParamMap;
+
+    const currentEmployeeId = this.parsePositiveId(currentParams.get('employeeId'));
+
+    const currentProjectId = this.parsePositiveId(currentParams.get('projectId'));
+
+    if (currentEmployeeId === employeeId && currentProjectId === projectId) {
+      return;
+    }
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        employeeId,
+        projectId,
+      },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   private setupAllocationLoading(): void {
@@ -231,6 +337,7 @@ export class Allocations {
     }));
 
     this.resetPagination();
+    this.synchronizeFilterQueryParams();
     this.loadAllocations();
   }
 
@@ -247,11 +354,16 @@ export class Allocations {
     });
 
     this.resetPagination();
+    this.synchronizeFilterQueryParams();
     this.loadAllocations();
   }
 
   editAllocation(allocationId: number): void {
     this.router.navigate(['/allocations', allocationId, 'edit']);
+  }
+
+  viewAllocation(allocationId: number): void {
+    this.router.navigate(['/allocations', allocationId]);
   }
 
   resetSorting(): void {
@@ -266,7 +378,7 @@ export class Allocations {
       table.sortField = undefined;
       table.sortOrder = 1;
 
-      // Notify PrimeNG's sort icons that sorting has changed.
+      // Keep PrimeNG's sort indicators synchronized.
       table.tableService.onSort(null);
     }
 
@@ -327,9 +439,5 @@ export class Allocations {
     const day = String(date.getDate()).padStart(2, '0');
 
     return `${year}-${month}-${day}`;
-  }
-
-  viewAllocation(allocationId: number): void {
-    this.router.navigate(['/allocations', allocationId]);
   }
 }

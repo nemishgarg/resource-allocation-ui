@@ -5,7 +5,9 @@
       {{ isEditMode() ? 'Back to Employee Details' : 'Back to Employees' }}
     </a>
 
-    <h1>{{ isEditMode() ? 'Edit Employee' : 'Create Employee' }}</h1>
+    <h1>
+      {{ isEditMode() ? 'Edit Employee' : 'Create Employee' }}
+    </h1>
 
     @if (isEditMode() && employee(); as e) {
       <span class="employee-code">{{ e.employeeCode }}</span>
@@ -45,6 +47,7 @@
     </div>
   } @else if (authService.isAdmin() && (!isEditMode() || employee())) {
     <form [formGroup]="form" (ngSubmit)="submit()">
+      <!-- EMPLOYEE INFORMATION -->
       <div class="form-card">
         <div class="section-heading">
           <div class="section-icon">
@@ -58,7 +61,7 @@
         </div>
 
         <div class="form-grid">
-          <div class="form-field">
+          <div class="form-field" data-field="firstName">
             <label for="firstName"> First Name <span class="required">*</span> </label>
 
             <input
@@ -69,11 +72,11 @@
             />
 
             @if (form.controls.firstName.invalid && form.controls.firstName.touched) {
-              <small class="field-error">First name is required.</small>
+              <small class="field-error"> First name is required (maximum 255 characters). </small>
             }
           </div>
 
-          <div class="form-field">
+          <div class="form-field" data-field="lastName">
             <label for="lastName"> Last Name <span class="required">*</span> </label>
 
             <input
@@ -84,11 +87,11 @@
             />
 
             @if (form.controls.lastName.invalid && form.controls.lastName.touched) {
-              <small class="field-error">Last name is required.</small>
+              <small class="field-error"> Last name is required (maximum 255 characters). </small>
             }
           </div>
 
-          <div class="form-field">
+          <div class="form-field" data-field="email">
             <label for="email"> Email <span class="required">*</span> </label>
 
             <input
@@ -107,7 +110,7 @@
             }
           </div>
 
-          <div class="form-field">
+          <div class="form-field" data-field="joinDate">
             <label for="joinDate"> Joining Date <span class="required">*</span> </label>
 
             <p-datepicker
@@ -128,6 +131,7 @@
         </div>
       </div>
 
+      <!-- ORGANIZATIONAL DETAILS -->
       <div class="form-card">
         <div class="section-heading">
           <div class="section-icon">
@@ -141,7 +145,7 @@
         </div>
 
         <div class="form-grid">
-          <div class="form-field">
+          <div class="form-field" data-field="designationId">
             <label for="designation"> Designation <span class="required">*</span> </label>
 
             <p-select
@@ -162,8 +166,8 @@
             }
           </div>
 
-          <div class="form-field">
-            <label for="manager">Reporting Manager</label>
+          <div class="form-field" data-field="managerId">
+            <label for="manager"> Reporting Manager </label>
 
             <p-select
               inputId="manager"
@@ -180,7 +184,7 @@
             />
           </div>
 
-          <div class="form-field full-width">
+          <div class="form-field full-width" data-field="skillIds">
             <label for="skills">Skills</label>
 
             <p-selectbutton
@@ -200,6 +204,7 @@
         </div>
       </div>
 
+      <!-- ACTIONS -->
       <div class="form-actions">
         <p-button
           label="Cancel"
@@ -214,9 +219,107 @@
           [label]="isEditMode() ? 'Save Changes' : 'Create Employee'"
           icon="pi pi-check"
           [loading]="submitting()"
-          [disabled]="loading() || submitting() || !designations().length"
+          [disabled]="
+            loading() ||
+            submitting() ||
+            reviewDialogVisible() ||
+            !designations().length ||
+            (isEditMode() && !hasChanges())
+          "
         />
       </div>
     </form>
   }
 </section>
+
+<!-- EDIT REVIEW DIALOG -->
+<p-dialog
+  header="Review Employee Changes"
+  [visible]="reviewDialogVisible()"
+  (visibleChange)="onReviewDialogVisibleChange($event)"
+  [modal]="true"
+  appendTo="body"
+  position="center"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!submitting()"
+  [closeOnEscape]="!submitting()"
+  [dismissableMask]="false"
+  [style]="{
+    width: '36rem',
+    maxWidth: 'calc(100vw - 2rem)',
+  }"
+>
+  @if (employee(); as e) {
+    <div class="employee-review">
+      <p class="review-intro">Review the employee details before saving your changes.</p>
+
+      <div class="review-context">
+        <div>
+          <span class="review-label">Employee</span>
+          <strong>{{ e.firstName }} {{ e.lastName }}</strong>
+        </div>
+
+        <div>
+          <span class="review-label">Employee Code</span>
+          <strong>{{ e.employeeCode }}</strong>
+        </div>
+      </div>
+
+      <div class="review-table-wrapper">
+        <table class="review-table">
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Previous</th>
+              <th scope="col">New</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (field of reviewFields(); track field.label) {
+              <tr [class.changed-row]="field.changed">
+                <th scope="row">
+                  {{ field.label }}
+                </th>
+
+                <td>
+                  {{ field.previous }}
+                </td>
+
+                <td>
+                  <span [class.changed-value]="field.changed">
+                    {{ field.proposed }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <p class="review-note">
+        <i class="pi pi-info-circle"></i>
+        Changes will still be checked against existing employee business rules.
+      </p>
+    </div>
+  }
+
+  <ng-template #footer>
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="submitting()"
+      (onClick)="cancelEditReview()"
+    />
+
+    <p-button
+      label="Confirm Changes"
+      icon="pi pi-check"
+      [loading]="submitting()"
+      [disabled]="submitting()"
+      (onClick)="confirmEditReview()"
+    />
+  </ng-template>
+</p-dialog>

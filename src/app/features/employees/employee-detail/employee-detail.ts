@@ -1,14 +1,17 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { finalize } from 'rxjs';
+
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
-import { finalize } from 'rxjs';
+
 import { AuthService } from '../../../core/auth/auth.service';
 import { EmployeeApiService } from '../employee-api.service';
 import { EmployeeRolesDialog } from '../employee-roles-dialog/employee-roles-dialog';
@@ -33,20 +36,25 @@ import { EmployeeResponse, EmploymentStatus } from '../employee.models';
 export class EmployeeDetail {
   private readonly route = inject(ActivatedRoute);
   private readonly employeeApi = inject(EmployeeApiService);
+
   readonly authService = inject(AuthService);
+
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
 
   readonly employeeId = signal<number | null>(null);
   readonly employee = signal<EmployeeResponse | null>(null);
+
   readonly loading = signal(false);
   readonly errorMessage = signal<string | null>(null);
   readonly notFound = signal(false);
+
   readonly rolesDialogOpen = signal(false);
   readonly deactivating = signal(false);
 
   readonly fullName = computed(() => {
     const employee = this.employee();
+
     return employee ? `${employee.firstName} ${employee.lastName}` : '';
   });
 
@@ -77,7 +85,10 @@ export class EmployeeDetail {
       .getEmployeeById(id)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
-        next: (employee) => this.employee.set(employee),
+        next: (employee) => {
+          this.employee.set(employee);
+        },
+
         error: (error: HttpErrorResponse) => {
           this.employee.set(null);
 
@@ -114,7 +125,6 @@ export class EmployeeDetail {
 
     this.confirmationService.confirm({
       header: 'Deactivate Employee?',
-      message: `Are you sure you want to deactivate ${employee.firstName} ${employee.lastName} (${employee.employeeCode})? This will disable their login access while preserving historical records.`,
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Deactivate Employee',
       rejectLabel: 'Cancel',
@@ -125,6 +135,10 @@ export class EmployeeDetail {
   }
 
   private deactivateEmployee(employeeId: number): void {
+    if (this.deactivating()) {
+      return;
+    }
+
     this.deactivating.set(true);
 
     this.employeeApi
@@ -141,11 +155,17 @@ export class EmployeeDetail {
 
           this.loadEmployee();
         },
+
         error: (error: HttpErrorResponse) => {
+          const backendMessage = error.error?.message;
+
           this.messageService.add({
             severity: 'error',
             summary: 'Deactivation Failed',
-            detail: error.error?.message || 'Unable to deactivate employee. Please try again.',
+            detail:
+              typeof backendMessage === 'string' && backendMessage.trim()
+                ? backendMessage
+                : 'Unable to deactivate employee. Please try again.',
             life: 5000,
           });
         },

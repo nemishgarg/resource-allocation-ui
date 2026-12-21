@@ -42,6 +42,19 @@ export interface PageResponse<T> {
   empty: boolean;
 }
 
+export interface EmployeeListingFilters {
+  search: string;
+  email: string;
+  designationId: number | null;
+  employmentStatus: EmploymentStatus | null;
+  managerId: number | null;
+}
+
+export interface EmployeeListingSort {
+  field: string;
+  order: 1 | -1;
+}
+
 export interface EmployeeRolesResponse {
   employeeId: number;
   roles: UserRole[];

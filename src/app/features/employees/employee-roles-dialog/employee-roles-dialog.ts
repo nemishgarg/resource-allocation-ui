@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  OnInit,
   computed,
   inject,
   input,
@@ -36,9 +37,10 @@ import { EmployeeRolesResponse } from '../employee.models';
     MessageModule,
   ],
   templateUrl: './employee-roles-dialog.html',
+  styleUrl: './employee-roles-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EmployeeRolesDialog {
+export class EmployeeRolesDialog implements OnInit {
   private readonly employeeApi = inject(EmployeeApiService);
   private readonly authService = inject(AuthService);
   private readonly currentUserService = inject(CurrentUserService);
@@ -87,9 +89,13 @@ export class EmployeeRolesDialog {
     return true;
   });
 
-  constructor() {
-    // Inputs are available after construction, so load in ngOnInit.
-  }
+  readonly addedRoles = computed(() =>
+    this.selectedRoles().filter((role) => !this.originalRoles().includes(role)),
+  );
+
+  readonly removedRoles = computed(() =>
+    this.originalRoles().filter((role) => !this.selectedRoles().includes(role)),
+  );
 
   ngOnInit(): void {
     this.loadRoles();
@@ -107,6 +113,7 @@ export class EmployeeRolesDialog {
           this.originalRoles.set(response.roles);
           this.selectedRoles.set([...response.roles]);
         },
+
         error: () => {
           this.errorMessage.set('Unable to load employee roles. Please try again.');
         },
@@ -114,6 +121,10 @@ export class EmployeeRolesDialog {
   }
 
   toggleRole(role: 'MANAGER' | 'ADMIN'): void {
+    if (this.loading() || this.saving()) {
+      return;
+    }
+
     const current = this.selectedRoles();
 
     if (current.includes(role)) {
@@ -154,6 +165,7 @@ export class EmployeeRolesDialog {
           this.rolesUpdated.emit(response);
           this.closeAfterSuccess();
         },
+
         error: (error) => {
           this.messageService.add({
             severity: 'error',
@@ -172,6 +184,12 @@ export class EmployeeRolesDialog {
 
     this.visible.set(false);
     this.closed.emit();
+  }
+
+  onVisibleChange(visible: boolean): void {
+    if (!visible) {
+      this.close();
+    }
   }
 
   private closeAfterSuccess(): void {

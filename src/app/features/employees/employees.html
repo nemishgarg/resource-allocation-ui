@@ -40,6 +40,117 @@
       <span class="employee-count"> {{ totalRecords() }} Employees </span>
     </div>
 
+    <!-- FILTER TOOLBAR -->
+    <div class="filter-toolbar">
+      <input
+        pInputText
+        class="filter-search"
+        type="text"
+        placeholder="Search Employees"
+        aria-label="Search employees"
+        maxlength="100"
+        [ngModel]="filters().search"
+        (ngModelChange)="updateFilter('search', $event)"
+      />
+
+      <input
+        pInputText
+        class="filter-email"
+        type="text"
+        placeholder="Search Email"
+        aria-label="Search employee email"
+        maxlength="100"
+        [ngModel]="filters().email"
+        (ngModelChange)="updateFilter('email', $event)"
+      />
+
+      <p-select
+        [options]="designations()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="All Designations"
+        ariaLabel="Filter by designation"
+        [showClear]="true"
+        [filter]="true"
+        filterBy="name"
+        [loading]="filtersLoading()"
+        [ngModel]="filters().designationId"
+        (ngModelChange)="updateFilter('designationId', $event)"
+        appendTo="body"
+      />
+
+      <p-select
+        [options]="managers()"
+        optionLabel="fullName"
+        optionValue="id"
+        placeholder="All Managers"
+        ariaLabel="Filter by reporting manager"
+        [showClear]="true"
+        [filter]="true"
+        filterBy="fullName,employeeCode"
+        [loading]="filtersLoading()"
+        [ngModel]="filters().managerId"
+        (ngModelChange)="updateFilter('managerId', $event)"
+        appendTo="body"
+      />
+
+      <p-select
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="All Statuses"
+        ariaLabel="Filter by employment status"
+        [showClear]="true"
+        [ngModel]="filters().employmentStatus"
+        (ngModelChange)="updateFilter('employmentStatus', $event)"
+        appendTo="body"
+      />
+
+      <p-button
+        label="Clear Filters"
+        icon="pi pi-filter-slash"
+        severity="secondary"
+        [text]="true"
+        [disabled]="!hasActiveFilters()"
+        (onClick)="clearFilters()"
+      />
+
+      <p-button
+        label="Reset Sort"
+        icon="pi pi-sort-alt"
+        severity="secondary"
+        [text]="true"
+        [disabled]="!hasCustomSorting()"
+        (onClick)="resetSorting()"
+      />
+    </div>
+
+    @if (filterError()) {
+      <div class="filter-error-bar">
+        <div class="filter-error-message">
+          <i class="pi pi-exclamation-triangle"></i>
+          <span>{{ filterError() }}</span>
+        </div>
+
+        <p-button
+          label="Retry Filters"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [text]="true"
+          (onClick)="loadFilterOptions()"
+        />
+      </div>
+    }
+
+    <!-- MULTI-SORT INSTRUCTION -->
+    <div class="sort-hint">
+      <i class="pi pi-info-circle"></i>
+      <span
+        >Hold Ctrl (or Command on Mac) and click column headers to sort by multiple columns.</span
+      >
+    </div>
+
+    <!-- EMPLOYEE TABLE -->
     <p-table
       [value]="employees()"
       [lazy]="true"
@@ -51,18 +162,44 @@
       [loading]="loading()"
       [showCurrentPageReport]="true"
       currentPageReportTemplate="Showing {first} to {last} of {totalRecords} employees"
-      [tableStyle]="{ 'min-width': '950px' }"
+      [tableStyle]="{ 'min-width': '1100px' }"
       [paginatorDropdownAppendTo]="'body'"
-      (onPage)="onPageChange($event)"
+      sortMode="multiple"
+      [multiSortMeta]="sorts()"
+      (onLazyLoad)="onLazyLoad($event)"
     >
       <ng-template #header>
         <tr>
-          <th>Employee Code</th>
-          <th>Employee Name</th>
-          <th>Email</th>
-          <th>Designation</th>
-          <th>Reporting Manager</th>
-          <th>Status</th>
+          <th pSortableColumn="employeeCode">
+            Employee Code
+            <p-sortIcon field="employeeCode" />
+          </th>
+
+          <th pSortableColumn="employeeName">
+            Employee Name
+            <p-sortIcon field="employeeName" />
+          </th>
+
+          <th pSortableColumn="email">
+            Email
+            <p-sortIcon field="email" />
+          </th>
+
+          <th pSortableColumn="designationName">
+            Designation
+            <p-sortIcon field="designationName" />
+          </th>
+
+          <th pSortableColumn="managerName">
+            Reporting Manager
+            <p-sortIcon field="managerName" />
+          </th>
+
+          <th pSortableColumn="employmentStatus">
+            Status
+            <p-sortIcon field="employmentStatus" />
+          </th>
+
           <th class="action-column">Actions</th>
         </tr>
       </ng-template>
@@ -136,6 +273,19 @@
                   (onClick)="editEmployee(employee.id)"
                 />
               }
+
+              @if (canViewAllocations()) {
+                <p-button
+                  icon="pi pi-calendar"
+                  severity="secondary"
+                  [text]="true"
+                  [rounded]="true"
+                  ariaLabel="View employee allocations"
+                  pTooltip="View Allocations"
+                  tooltipPosition="left"
+                  (onClick)="viewEmployeeAllocations(employee.id)"
+                />
+              }
             </div>
           </td>
         </tr>
@@ -147,7 +297,12 @@
             <div class="empty-state">
               <i class="pi pi-users"></i>
               <h3>No employees found</h3>
-              <p>Employee records will appear here once created.</p>
+
+              @if (hasActiveFilters()) {
+                <p>Try adjusting or clearing your filters.</p>
+              } @else {
+                <p>Employee records will appear here once created.</p>
+              }
             </div>
           </td>
         </tr>

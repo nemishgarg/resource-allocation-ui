@@ -1,11 +1,13 @@
 :host {
   display: block;
+  min-width: 0;
 }
 
 .employee-detail-page {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  min-width: 0;
   padding-bottom: 2rem;
   animation: page-enter 400ms ease-out;
 }
@@ -152,6 +154,81 @@
   gap: 1rem;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* DEACTIVATION CONFIRMATION */
+
+.deactivation-content {
+  width: 100%;
+  min-width: 0;
+}
+
+.deactivation-intro {
+  margin: 0 0 1rem;
+  color: var(--p-text-color);
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+
+.deactivation-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.75rem;
+  background: var(--p-content-hover-background);
+}
+
+.deactivation-summary-row {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  align-items: start;
+  gap: 0.75rem;
+
+  span {
+    color: var(--p-text-muted-color);
+    font-size: 0.8rem;
+  }
+
+  strong {
+    color: var(--p-text-color);
+    font-size: 0.825rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+}
+
+.deactivation-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border-radius: 0.65rem;
+  background: var(--p-red-50);
+  color: var(--p-red-700);
+
+  i {
+    flex-shrink: 0;
+    margin-top: 0.15rem;
+    font-size: 0.9rem;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.55;
+  }
+}
+
+/* ANIMATION */
+
 @keyframes page-enter {
   from {
     opacity: 0;
@@ -164,10 +241,16 @@
   }
 }
 
+/* RESPONSIVE */
+
 @media (max-width: 768px) {
   .page-header {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .header-actions {
+    width: 100%;
   }
 
   .detail-card {
@@ -180,21 +263,15 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .employee-detail-page {
-    animation: none;
+@media (max-width: 480px) {
+  .deactivation-summary-row {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
   }
 }
 
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-@media (max-width: 768px) {
-  .header-actions {
-    width: 100%;
+@media (prefers-reduced-motion: reduce) {
+  .employee-detail-page {
+    animation: none;
   }
 }

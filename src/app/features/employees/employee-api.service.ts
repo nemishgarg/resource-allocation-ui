@@ -6,6 +6,8 @@ import { environment } from '../../../enviroments/environment';
 
 import {
   DesignationResponse,
+  EmployeeListingFilters,
+  EmployeeListingSort,
   EmployeeResponse,
   EmployeeRolesResponse,
   EmployeeSummaryResponse,
@@ -26,10 +28,46 @@ export class EmployeeApiService {
   private readonly designationUrl = `${environment.apiUrl}/designations`;
   private readonly skillUrl = `${environment.apiUrl}/skills`;
 
-  getEmployees(page: number, size: number): Observable<PageResponse<EmployeeResponse>> {
-    const params = new HttpParams().set('page', page).set('size', size).set('sort', 'id,desc');
+  getEmployees(
+    page: number,
+    size: number,
+    filters?: EmployeeListingFilters,
+    sorts: EmployeeListingSort[] = [],
+  ): Observable<PageResponse<EmployeeResponse>> {
+    let params = new HttpParams().set('page', page).set('size', size);
 
-    return this.http.get<PageResponse<EmployeeResponse>>(this.employeeUrl, { params });
+    if (filters) {
+      const search = filters.search.trim();
+      const email = filters.email.trim();
+
+      if (search) {
+        params = params.set('search', search);
+      }
+
+      if (email) {
+        params = params.set('email', email);
+      }
+
+      if (filters.designationId !== null) {
+        params = params.set('designationId', filters.designationId);
+      }
+
+      if (filters.employmentStatus !== null) {
+        params = params.set('employmentStatus', filters.employmentStatus);
+      }
+
+      if (filters.managerId !== null) {
+        params = params.set('managerId', filters.managerId);
+      }
+    }
+
+    for (const sort of sorts) {
+      params = params.append('sort', `${sort.field},${sort.order === 1 ? 'asc' : 'desc'}`);
+    }
+
+    return this.http.get<PageResponse<EmployeeResponse>>(this.employeeUrl, {
+      params,
+    });
   }
 
   getEmployeeById(employeeId: number): Observable<EmployeeResponse> {

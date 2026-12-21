@@ -1,76 +1,123 @@
 <p-dialog
   header="Manage Employee Roles"
   [visible]="visible()"
+  (visibleChange)="onVisibleChange($event)"
   [modal]="true"
+  appendTo="body"
+  position="center"
+  [draggable]="false"
+  [resizable]="false"
   [closable]="!saving()"
+  [closeOnEscape]="!saving()"
   [dismissableMask]="false"
-  [style]="{ width: '440px', maxWidth: '95vw' }"
-  (onHide)="close()"
+  [style]="{
+    width: '30rem',
+    maxWidth: 'calc(100vw - 2rem)',
+  }"
 >
-  <p class="mb-3">
-    Manage roles for <strong>{{ employeeName() }}</strong>.
-  </p>
+  <div class="roles-dialog-content">
+    <p class="roles-intro">
+      Manage access for <strong>{{ employeeName() }}</strong>.
+    </p>
 
-  @if (loading()) {
-    <p>Loading roles...</p>
-  } @else if (errorMessage()) {
-    <p-message severity="error" [text]="errorMessage()!" />
+    @if (loading()) {
+      <p class="roles-muted">Loading roles...</p>
+    } @else if (errorMessage()) {
+      <p-message severity="error" [text]="errorMessage()!" />
 
-    <p-button
-      label="Retry"
-      icon="pi pi-refresh"
-      severity="secondary"
-      [outlined]="true"
-      (onClick)="loadRoles()"
-    />
-  } @else {
-    <div class="flex flex-column gap-3">
-      <!-- Mandatory EMPLOYEE role -->
-      <div class="flex align-items-center gap-2">
-        <p-checkbox [binary]="true" [ngModel]="true" [disabled]="true" inputId="employeeRole" />
-        <label for="employeeRole"> EMPLOYEE (required) </label>
+      <p-button
+        label="Retry"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="loadRoles()"
+      />
+    } @else {
+      <div class="roles-selection">
+        <label class="role-option" for="employeeRole">
+          <p-checkbox [binary]="true" [ngModel]="true" [disabled]="true" inputId="employeeRole" />
+
+          <span>
+            <strong>EMPLOYEE</strong>
+            <small>Required for every employee</small>
+          </span>
+        </label>
+
+        <label class="role-option" for="managerRole">
+          <p-checkbox
+            [binary]="true"
+            [ngModel]="selectedRoles().includes('MANAGER')"
+            [disabled]="saving()"
+            (onChange)="toggleRole('MANAGER')"
+            inputId="managerRole"
+          />
+
+          <span>
+            <strong>MANAGER</strong>
+          </span>
+        </label>
+
+        <label class="role-option" for="adminRole">
+          <p-checkbox
+            [binary]="true"
+            [ngModel]="selectedRoles().includes('ADMIN')"
+            [disabled]="saving()"
+            (onChange)="toggleRole('ADMIN')"
+            inputId="adminRole"
+          />
+
+          <span>
+            <strong>ADMIN</strong>
+          </span>
+        </label>
       </div>
 
-      <!-- MANAGER -->
-      <div class="flex align-items-center gap-2">
-        <p-checkbox
-          [binary]="true"
-          [ngModel]="selectedRoles().includes('MANAGER')"
-          (onChange)="toggleRole('MANAGER')"
-          inputId="managerRole"
-        />
-        <label for="managerRole">MANAGER</label>
-      </div>
+      @if (hasChanges()) {
+        <div class="roles-change-summary">
+          <h3>Pending role changes</h3>
 
-      <!-- ADMIN -->
-      <div class="flex align-items-center gap-2">
-        <p-checkbox
-          [binary]="true"
-          [ngModel]="selectedRoles().includes('ADMIN')"
-          (onChange)="toggleRole('ADMIN')"
-          inputId="adminRole"
-        />
-        <label for="adminRole">ADMIN</label>
-      </div>
+          @if (addedRoles().length) {
+            <p>
+              <span>Adding</span>
+              <strong>{{ addedRoles().join(', ') }}</strong>
+            </p>
+          }
+
+          @if (removedRoles().length) {
+            <p>
+              <span>Removing</span>
+              <strong>{{ removedRoles().join(', ') }}</strong>
+            </p>
+          }
+        </div>
+      }
 
       @if (isSelfDemotion()) {
-        <p-message
-          severity="warn"
-          text="You are removing your own ADMIN access. Type the confirmation phrase to continue."
-        />
+        <div class="roles-warning">
+          <i class="pi pi-exclamation-triangle"></i>
 
-        <label for="confirmation"> Type: REMOVE MY ADMIN ACCESS </label>
+          <span>
+            You are removing your own ADMIN access. This may affect your ability to manage
+            employees.
+          </span>
+        </div>
+
+        <label class="confirmation-label" for="confirmation">
+          Type: <strong>REMOVE MY ADMIN ACCESS</strong>
+        </label>
 
         <input
           pInputText
           id="confirmation"
+          class="confirmation-input"
           [ngModel]="confirmationText()"
           (ngModelChange)="confirmationText.set($event)"
+          [disabled]="saving()"
           autocomplete="off"
         />
       }
-    </div>
-  }
+    }
+  </div>
 
   <ng-template #footer>
     <p-button

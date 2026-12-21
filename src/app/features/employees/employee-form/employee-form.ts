@@ -1,6 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-
 import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import {
@@ -16,6 +25,7 @@ import { finalize, forkJoin } from 'rxjs';
 import { MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { DatePickerModule } from 'primeng/datepicker';
+import { DialogModule } from 'primeng/dialog';
 import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { SelectButtonModule } from 'primeng/selectbutton';
@@ -23,7 +33,6 @@ import { SelectModule } from 'primeng/select';
 import { SkeletonModule } from 'primeng/skeleton';
 
 import { AuthService } from '../../../core/auth/auth.service';
-
 import { EmployeeApiService } from '../employee-api.service';
 
 import {
@@ -41,6 +50,21 @@ function nonBlankValidator(control: AbstractControl): ValidationErrors | null {
   return typeof value === 'string' && value.trim() ? null : { required: true };
 }
 
+interface EditableEmployeeValues {
+  firstName: string;
+  lastName: string;
+  designationId: number | null;
+  managerId: number | null;
+  skillIds: number[];
+}
+
+interface ReviewField {
+  label: string;
+  previous: string;
+  proposed: string;
+  changed: boolean;
+}
+
 @Component({
   selector: 'app-employee-form',
   imports: [
@@ -48,6 +72,7 @@ function nonBlankValidator(control: AbstractControl): ValidationErrors | null {
     ReactiveFormsModule,
     ButtonModule,
     DatePickerModule,
+    DialogModule,
     InputTextModule,
     MessageModule,
     SelectButtonModule,
@@ -62,9 +87,13 @@ export class EmployeeForm {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
 
   private readonly employeeApi = inject(EmployeeApiService);
+
   readonly authService = inject(AuthService);
+
   private readonly messageService = inject(MessageService);
 
   readonly employeeId = signal<number | null>(null);
@@ -90,6 +119,11 @@ export class EmployeeForm {
     return id === null ? ['/employees'] : ['/employees', id];
   });
 
+  readonly reviewDialogVisible = signal(false);
+  readonly reviewFields = signal<ReviewField[]>([]);
+
+  private readonly pendingUpdate = signal<UpdateEmployeeRequest | null>(null);
+
   readonly form = this.fb.group({
     firstName: ['', [Validators.required, Validators.maxLength(255), nonBlankValidator]],
     lastName: ['', [Validators.required, Validators.maxLength(255), nonBlankValidator]],
@@ -98,6 +132,32 @@ export class EmployeeForm {
     managerId: [null as number | null],
     joinDate: [null as Date | null, Validators.required],
     skillIds: [[] as number[]],
+  });
+
+  private readonly currentEditableValues = signal<EditableEmployeeValues>(this.getEditableValues());
+
+  readonly hasChanges = computed(() => {
+    const employee = this.employee();
+
+    if (!this.isEditMode()) {
+      return true;
+    }
+
+    if (!employee) {
+      return false;
+    }
+
+    const current = this.currentEditableValues();
+
+    const originalSkillIds = employee.skills.map((skill) => skill.id).sort((a, b) => a - b);
+
+    return (
+      current.firstName !== employee.firstName.trim() ||
+      current.lastName !== employee.lastName.trim() ||
+      current.designationId !== employee.designation.id ||
+      current.managerId !== (employee.manager?.id ?? null) ||
+      JSON.stringify(current.skillIds) !== JSON.stringify(originalSkillIds)
+    );
   });
 
   constructor() {
@@ -119,7 +179,27 @@ export class EmployeeForm {
       return;
     }
 
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.refreshChangeTracking());
+
     this.loadFormData();
+  }
+
+  private getEditableValues(): EditableEmployeeValues {
+    const value = this.form.getRawValue();
+
+    return {
+      firstName: (value.firstName ?? '').trim(),
+      lastName: (value.lastName ?? '').trim(),
+      designationId: value.designationId,
+      managerId: value.managerId,
+      skillIds: [...(value.skillIds ?? [])].sort((a, b) => a - b),
+    };
+  }
+
+  private refreshChangeTracking(): void {
+    this.currentEditableValues.set(this.getEditableValues());
   }
 
   private loadFormData(): void {
@@ -136,11 +216,18 @@ export class EmployeeForm {
       designations: this.employeeApi.getDesignations(),
       managers: this.employeeApi.getManagerOptions(),
       skills: this.employeeApi.getSkills(),
-      ...(employeeId !== null ? { employee: this.employeeApi.getEmployeeById(employeeId) } : {}),
+      ...(employeeId !== null
+        ? {
+            employee: this.employeeApi.getEmployeeById(employeeId),
+          }
+        : {}),
     };
 
     forkJoin(requests)
-      .pipe(finalize(() => this.loading.set(false)))
+      .pipe(
+        finalize(() => this.loading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (result) => {
           this.designations.set(result.designations);
@@ -151,6 +238,7 @@ export class EmployeeForm {
             this.populateForm(result.employee as EmployeeResponse);
           }
         },
+
         error: (error: HttpErrorResponse) => {
           this.errorMessage.set(
             error.status === 404
@@ -170,18 +258,28 @@ export class EmployeeForm {
   private populateForm(employee: EmployeeResponse): void {
     this.employee.set(employee);
 
-    this.form.patchValue({
-      firstName: employee.firstName,
-      lastName: employee.lastName,
-      email: employee.email,
-      designationId: employee.designation.id,
-      managerId: employee.manager?.id ?? null,
-      joinDate: this.parseDate(employee.joinDate),
-      skillIds: employee.skills.map((skill) => skill.id),
+    this.form.patchValue(
+      {
+        firstName: employee.firstName,
+        lastName: employee.lastName,
+        email: employee.email,
+        designationId: employee.designation.id,
+        managerId: employee.manager?.id ?? null,
+        joinDate: this.parseDate(employee.joinDate),
+        skillIds: employee.skills.map((skill) => skill.id),
+      },
+      { emitEvent: false },
+    );
+
+    this.form.controls.email.disable({
+      emitEvent: false,
     });
 
-    this.form.controls.email.disable();
-    this.form.controls.joinDate.disable();
+    this.form.controls.joinDate.disable({
+      emitEvent: false,
+    });
+
+    this.refreshChangeTracking();
   }
 
   private parseDate(value: string): Date {
@@ -218,71 +316,215 @@ export class EmployeeForm {
       : 'Unable to create employee. Please try again.';
   }
 
-  submit(): void {
-    if (
-      this.loading() ||
-      this.submitting() ||
-      !this.authService.isAdmin() ||
-      (this.isEditMode() && !this.employee())
-    ) {
+  private showValidationToast(): void {
+    this.messageService.add({
+      severity: 'warn',
+      summary: 'Validation Failed',
+      detail: 'Please correct the highlighted fields before continuing.',
+      life: 4000,
+    });
+  }
+
+  private scrollToFirstInvalidField(): void {
+    const fieldOrder = [
+      'firstName',
+      'lastName',
+      'email',
+      'joinDate',
+      'designationId',
+      'managerId',
+      'skillIds',
+    ];
+
+    const invalidField = fieldOrder.find((fieldName) => {
+      const control = this.form.get(fieldName);
+
+      return control?.enabled && control.invalid;
+    });
+
+    if (!invalidField) {
       return;
     }
 
-    this.form.markAllAsTouched();
-    this.errorMessage.set(null);
+    requestAnimationFrame(() => {
+      const element = this.elementRef.nativeElement.querySelector(
+        `[data-field="${invalidField}"]`,
+      ) as HTMLElement | null;
 
-    if (this.form.invalid) {
+      if (!element) {
+        return;
+      }
+
+      element.scrollIntoView({
+        behavior: 'smooth',
+        block: 'center',
+      });
+
+      const input = element.querySelector(
+        'input:not([disabled]), textarea:not([disabled]), [role="combobox"]:not([aria-disabled="true"])',
+      ) as HTMLElement | null;
+
+      input?.focus({ preventScroll: true });
+    });
+  }
+
+  private designationName(id: number | null): string {
+    if (id === null) {
+      return 'Not assigned';
+    }
+
+    return (
+      this.designations().find((designation) => designation.id === id)?.name ?? `Designation #${id}`
+    );
+  }
+
+  private managerName(id: number | null): string {
+    if (id === null) {
+      return 'Not assigned';
+    }
+
+    return this.managers().find((manager) => manager.id === id)?.fullName ?? `Employee #${id}`;
+  }
+
+  private skillNames(ids: number[]): string {
+    if (ids.length === 0) {
+      return 'None';
+    }
+
+    return ids
+      .map((id) => this.skills().find((skill) => skill.id === id)?.name ?? `Skill #${id}`)
+      .sort()
+      .join(', ');
+  }
+
+  private buildReviewFields(
+    employee: EmployeeResponse,
+    request: UpdateEmployeeRequest,
+  ): ReviewField[] {
+    const originalSkillIds = employee.skills.map((skill) => skill.id).sort((a, b) => a - b);
+
+    const proposedSkillIds = [...request.skillIds].sort((a, b) => a - b);
+
+    return [
+      {
+        label: 'First Name',
+        previous: employee.firstName,
+        proposed: request.firstName,
+        changed: employee.firstName.trim() !== request.firstName,
+      },
+      {
+        label: 'Last Name',
+        previous: employee.lastName,
+        proposed: request.lastName,
+        changed: employee.lastName.trim() !== request.lastName,
+      },
+      {
+        label: 'Designation',
+        previous: employee.designation.name,
+        proposed: this.designationName(request.designationId),
+        changed: employee.designation.id !== request.designationId,
+      },
+      {
+        label: 'Reporting Manager',
+        previous: employee.manager?.fullName ?? 'Not assigned',
+        proposed: this.managerName(request.managerId),
+        changed: (employee.manager?.id ?? null) !== request.managerId,
+      },
+      {
+        label: 'Skills',
+        previous: this.skillNames(originalSkillIds),
+        proposed: this.skillNames(proposedSkillIds),
+        changed: JSON.stringify(originalSkillIds) !== JSON.stringify(proposedSkillIds),
+      },
+    ];
+  }
+
+  private openEditReview(request: UpdateEmployeeRequest): void {
+    const employee = this.employee();
+
+    if (!employee || this.submitting() || this.reviewDialogVisible()) {
       return;
     }
 
-    const value = this.form.getRawValue();
-
-    if (value.designationId === null || !value.joinDate) {
-      return;
-    }
-
-    if (this.employeeId() !== null && value.managerId === this.employeeId()) {
-      this.errorMessage.set('An employee cannot be their own reporting manager.');
-      return;
-    }
-
-    const commonData = {
-      firstName: value.firstName!.trim(),
-      lastName: value.lastName!.trim(),
-      designationId: value.designationId,
-      managerId: value.managerId,
-      skillIds: value.skillIds ?? [],
+    const snapshot: UpdateEmployeeRequest = {
+      ...request,
+      skillIds: [...request.skillIds],
     };
 
-    const employeeId = this.employeeId();
+    this.pendingUpdate.set(snapshot);
 
-    const request$ =
-      employeeId !== null
-        ? this.employeeApi.updateEmployee(employeeId, commonData satisfies UpdateEmployeeRequest)
-        : this.employeeApi.createEmployee({
-            ...commonData,
-            email: value.email!.trim(),
-            joinDate: this.formatDate(value.joinDate),
-          } satisfies CreateEmployeeRequest);
+    this.reviewFields.set(this.buildReviewFields(employee, snapshot));
+
+    this.reviewDialogVisible.set(true);
+  }
+
+  cancelEditReview(): void {
+    if (this.submitting()) {
+      return;
+    }
+
+    this.reviewDialogVisible.set(false);
+    this.pendingUpdate.set(null);
+    this.reviewFields.set([]);
+  }
+
+  onReviewDialogVisibleChange(visible: boolean): void {
+    if (!visible && !this.submitting()) {
+      this.cancelEditReview();
+    }
+  }
+
+  confirmEditReview(): void {
+    const employeeId = this.employeeId();
+    const request = this.pendingUpdate();
+
+    if (employeeId === null || !request || this.submitting() || !this.reviewDialogVisible()) {
+      return;
+    }
+
+    this.saveEmployee(this.employeeApi.updateEmployee(employeeId, request), true);
+  }
+
+  private saveEmployee(
+    request$: ReturnType<EmployeeApiService['createEmployee']>,
+    isUpdate: boolean,
+  ): void {
+    if (this.submitting()) {
+      return;
+    }
 
     this.submitting.set(true);
-    this.form.disable();
+
+    this.form.disable({
+      emitEvent: false,
+    });
 
     request$
       .pipe(
         finalize(() => {
           this.submitting.set(false);
-          this.form.enable();
+
+          this.form.enable({
+            emitEvent: false,
+          });
 
           if (this.isEditMode()) {
-            this.form.controls.email.disable();
-            this.form.controls.joinDate.disable();
+            this.form.controls.email.disable({
+              emitEvent: false,
+            });
+
+            this.form.controls.joinDate.disable({
+              emitEvent: false,
+            });
           }
         }),
+        takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
         next: (employee) => {
-          const isUpdate = employeeId !== null;
+          this.reviewDialogVisible.set(false);
+          this.pendingUpdate.set(null);
+          this.reviewFields.set([]);
 
           this.messageService.add({
             severity: 'success',
@@ -299,14 +541,72 @@ export class EmployeeForm {
             this.router.navigate(['/employees']);
           }
         },
+
         error: (error: HttpErrorResponse) => {
+          this.reviewDialogVisible.set(false);
+          this.pendingUpdate.set(null);
+          this.reviewFields.set([]);
+
           this.messageService.add({
             severity: 'error',
-            summary: employeeId !== null ? 'Update Failed' : 'Creation Failed',
+            summary: isUpdate ? 'Update Failed' : 'Creation Failed',
             detail: this.getSaveErrorMessage(error),
             life: 5000,
           });
         },
       });
+  }
+
+  submit(): void {
+    if (
+      this.loading() ||
+      this.submitting() ||
+      this.reviewDialogVisible() ||
+      !this.authService.isAdmin() ||
+      (this.isEditMode() && (!this.employee() || !this.hasChanges()))
+    ) {
+      return;
+    }
+
+    this.form.markAllAsTouched();
+    this.errorMessage.set(null);
+
+    if (this.form.invalid) {
+      this.showValidationToast();
+      this.scrollToFirstInvalidField();
+      return;
+    }
+
+    const value = this.form.getRawValue();
+
+    if (value.designationId === null || !value.joinDate) {
+      return;
+    }
+
+    if (this.employeeId() !== null && value.managerId === this.employeeId()) {
+      this.errorMessage.set('An employee cannot be their own reporting manager.');
+      return;
+    }
+
+    const commonData: UpdateEmployeeRequest = {
+      firstName: value.firstName!.trim(),
+      lastName: value.lastName!.trim(),
+      designationId: value.designationId,
+      managerId: value.managerId,
+      skillIds: value.skillIds ?? [],
+    };
+
+    if (this.isEditMode()) {
+      this.openEditReview(commonData);
+      return;
+    }
+
+    const request: CreateEmployeeRequest = {
+      ...commonData,
+      email: value.email!.trim(),
+      joinDate: this.formatDate(value.joinDate),
+    };
+
+    this.saveEmployee(this.employeeApi.createEmployee(request), false);
   }
 }

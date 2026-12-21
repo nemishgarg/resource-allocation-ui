@@ -69,10 +69,11 @@
               id="firstName"
               formControlName="firstName"
               placeholder="Enter first name"
+              maxlength="100"
             />
 
             @if (form.controls.firstName.invalid && form.controls.firstName.touched) {
-              <small class="field-error"> First name is required (maximum 255 characters). </small>
+              <small class="field-error"> First name is required (maximum 100 characters). </small>
             }
           </div>
 
@@ -84,10 +85,11 @@
               id="lastName"
               formControlName="lastName"
               placeholder="Enter last name"
+              maxlength="100"
             />
 
             @if (form.controls.lastName.invalid && form.controls.lastName.touched) {
-              <small class="field-error"> Last name is required (maximum 255 characters). </small>
+              <small class="field-error"> Last name is required (maximum 100 characters). </small>
             }
           </div>
 

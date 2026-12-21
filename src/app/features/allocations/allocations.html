@@ -200,12 +200,12 @@
           </td>
 
           <td>
-            {{ allocation.startDate | date: 'dd MMM yyyy' : 'UTC' }}
+            {{ allocation.startDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
           </td>
 
           <td>
             @if (allocation.endDate) {
-              {{ allocation.endDate | date: 'dd MMM yyyy' : 'UTC' }}
+              {{ allocation.endDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
             } @else {
               <span class="muted-text">Open-ended</span>
             }

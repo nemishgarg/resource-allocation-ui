@@ -1,16 +1,18 @@
 :host {
   display: block;
+  min-width: 0;
 }
 
 .project-detail-page {
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  min-width: 0;
   padding-bottom: 2rem;
   animation: page-enter 400ms ease-out;
 }
 
-// PAGE HEADER
+/* PAGE HEADER */
 
 .page-header {
   display: flex;
@@ -68,9 +70,17 @@
   letter-spacing: 0.08em;
 }
 
-// DETAIL CARDS
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* DETAIL CARDS */
 
 .detail-card {
+  min-width: 0;
   padding: 1.75rem;
   border: 1px solid var(--p-content-border-color);
   border-radius: 1rem;
@@ -111,7 +121,7 @@
   font-size: 1.15rem;
 }
 
-// PROJECT INFORMATION
+/* PROJECT INFORMATION */
 
 .details-grid {
   display: grid;
@@ -146,8 +156,7 @@
   grid-column: 1 / -1;
 }
 
-// DESCRIPTION
-// Same vertical label/value layout as other fields.
+/* DESCRIPTION */
 
 .description-field {
   display: flex;
@@ -163,44 +172,44 @@
   min-width: 0;
   margin: 0;
   padding: 0;
-
   color: var(--p-text-color);
   font-size: 0.9rem;
   font-weight: 400;
   line-height: 1.6;
-
   text-align: left;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
-// CAPACITY SUMMARY
+/* CAPACITY SUMMARY */
 
 .capacity-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
-  margin-bottom: 1.75rem;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
 }
 
 .summary-item {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding: 1.25rem;
+  gap: 0.35rem;
+  padding: 0.85rem 1rem;
   border-radius: 0.75rem;
   background: var(--p-content-hover-background);
 
   strong {
-    font-size: 1.5rem;
+    font-size: 1.25rem;
     font-weight: 700;
+    line-height: 1.2;
     color: var(--p-text-color);
   }
 }
 
 .summary-label {
   color: var(--p-text-muted-color);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
+  line-height: 1.3;
 }
 
 .skill-name {
@@ -208,32 +217,177 @@
   color: var(--p-text-color);
 }
 
-// ERROR STATE
+/* CURRENT ALLOCATIONS */
 
-.error-state {
+.employee-link {
+  display: inline-block;
+  max-width: 100%;
+  color: var(--p-text-color);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+
+  &:hover {
+    color: var(--p-primary-color);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+}
+
+.allocation-percentage {
+  color: var(--p-primary-color);
+  font-weight: 650;
+}
+
+.muted-text {
+  color: var(--p-text-muted-color);
+  font-size: 0.825rem;
+}
+
+/* STAFFING COVERAGE */
+
+.staffing-gap-value {
+  color: var(--p-red-600);
+  font-weight: 700;
+}
+
+.staffing-zero-gap {
+  color: var(--p-green-600);
+  font-weight: 700;
+}
+
+/* EMPTY AND ERROR STATES */
+
+.error-state,
+.section-error {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 1rem;
 }
 
-// PRIMENG TABLE
+.section-error {
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.table-empty-state {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--p-text-muted-color);
+  font-size: 0.825rem;
+}
+
+/* PRIMENG TABLE AND PAGINATOR */
 
 :host ::ng-deep {
+  .p-datatable-wrapper,
+  .p-datatable-table-container {
+    overflow-x: auto;
+  }
+
   .p-datatable-thead > tr > th {
-    padding: 1rem;
-    color: var(--p-text-muted-color);
-    font-size: 0.8rem;
-    font-weight: 650;
+    padding: 0.55rem 0.85rem;
+    background: var(--p-content-hover-background);
+    color: var(--p-text-color);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--p-content-border-color);
+  }
+
+  .p-datatable-tbody > tr {
+    height: 36px;
+    transition: background 150ms ease;
   }
 
   .p-datatable-tbody > tr > td {
-    padding: 1rem;
-    font-size: 0.875rem;
+    padding: 0.25rem 0.85rem;
+    font-size: 0.825rem;
+    line-height: 1.3;
+    vertical-align: middle;
+    border-color: var(--p-content-border-color);
+  }
+
+  .p-datatable-tbody > tr:hover {
+    background: var(--p-content-hover-background);
+  }
+
+  /* Green rows for zero staffing gaps */
+
+  .p-datatable-tbody > tr.staffing-healthy {
+    background: var(--p-green-50);
+  }
+
+  .p-datatable-tbody > tr.staffing-healthy:hover {
+    background: var(--p-green-100);
+  }
+
+  /* PAGINATOR */
+
+  .p-paginator {
+    border-top: 1px solid var(--p-content-border-color);
+    padding: 0.5rem;
+    border-radius: 0 0 1rem 1rem;
+    font-size: 0.75rem;
+    align-items: center;
+  }
+
+  .p-paginator-page,
+  .p-paginator-first,
+  .p-paginator-prev,
+  .p-paginator-next,
+  .p-paginator-last {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0;
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+
+  .p-paginator-current {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .p-paginator .p-select {
+    display: inline-flex;
+    align-items: center;
+    height: 2rem;
+    min-height: 2rem;
+    font-size: 0.75rem;
+  }
+
+  .p-paginator .p-select-label {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+
+  .p-paginator .p-select-dropdown {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
   }
 }
 
-// ANIMATION
+/* ANIMATION */
 
 @keyframes page-enter {
   from {
@@ -247,12 +401,16 @@
   }
 }
 
-// RESPONSIVE DESIGN
+/* RESPONSIVE */
 
 @media (max-width: 768px) {
   .page-header {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .header-actions {
+    width: 100%;
   }
 
   .detail-card {
@@ -267,19 +425,14 @@
   .capacity-summary {
     grid-template-columns: 1fr;
   }
-}
 
-// ACCESSIBILITY
+  :host ::ng-deep .p-paginator {
+    gap: 0.5rem;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .project-detail-page {
     animation: none;
   }
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
 }

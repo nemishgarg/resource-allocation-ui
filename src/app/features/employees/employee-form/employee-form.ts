@@ -125,8 +125,8 @@ export class EmployeeForm {
   private readonly pendingUpdate = signal<UpdateEmployeeRequest | null>(null);
 
   readonly form = this.fb.group({
-    firstName: ['', [Validators.required, Validators.maxLength(255), nonBlankValidator]],
-    lastName: ['', [Validators.required, Validators.maxLength(255), nonBlankValidator]],
+    firstName: ['', [Validators.required, Validators.maxLength(100), nonBlankValidator]],
+    lastName: ['', [Validators.required, Validators.maxLength(100), nonBlankValidator]],
     email: ['', [Validators.required, Validators.email]],
     designationId: [null as number | null, Validators.required],
     managerId: [null as number | null],

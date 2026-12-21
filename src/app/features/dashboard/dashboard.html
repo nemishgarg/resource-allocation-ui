@@ -165,7 +165,7 @@
               <span>
                 Next staffing risk:
                 <strong>
-                  {{ project.nextStaffingRiskDate | date: 'dd MMM yyyy' }}
+                  {{ project.nextStaffingRiskDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
                 </strong>
               </span>
             } @else {
@@ -294,7 +294,7 @@
           <td>{{ risk.skillName }}</td>
 
           <td>
-            {{ risk.shortageDate | date: 'dd MMM yyyy' }}
+            {{ risk.shortageDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
           </td>
 
           <td>

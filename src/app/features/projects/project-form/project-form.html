@@ -52,7 +52,6 @@
   } @else if (!isEditMode() || (project() && canEdit())) {
     <form [formGroup]="form" (ngSubmit)="submit()">
       <!-- PROJECT INFORMATION -->
-
       <div class="form-card">
         <div class="section-heading">
           <div class="section-icon">
@@ -61,6 +60,7 @@
 
           <div>
             <h2>Project Information</h2>
+
             <p>
               {{
                 isEditMode()
@@ -73,8 +73,7 @@
 
         <div class="form-grid">
           <!-- PROJECT NAME -->
-
-          <div class="form-field full-width">
+          <div class="form-field full-width" data-field="name">
             <label for="projectName"> Project Name <span class="required">*</span> </label>
 
             <input
@@ -86,13 +85,14 @@
             />
 
             @if (form.controls.name.invalid && form.controls.name.touched) {
-              <small class="field-error"> Enter a valid project name. </small>
+              <small class="field-error">
+                Enter a valid project name (maximum 255 characters).
+              </small>
             }
           </div>
 
           <!-- DESCRIPTION -->
-
-          <div class="form-field full-width">
+          <div class="form-field full-width" data-field="description">
             <label for="description">Description</label>
 
             <textarea
@@ -105,8 +105,7 @@
           </div>
 
           <!-- START DATE -->
-
-          <div class="form-field">
+          <div class="form-field" data-field="startDate">
             <label for="startDate"> Start Date <span class="required">*</span> </label>
 
             <p-datepicker
@@ -129,8 +128,7 @@
           </div>
 
           <!-- TARGET END DATE -->
-
-          <div class="form-field">
+          <div class="form-field" data-field="targetEndDate">
             <label for="targetEndDate"> Target End Date </label>
 
             <p-datepicker
@@ -143,11 +141,12 @@
               [fluid]="true"
               appendTo="body"
             />
+
+            <small class="field-hint"> Leave blank for an open-ended project. </small>
           </div>
 
           <!-- PROJECT OWNER -->
-
-          <div class="form-field full-width">
+          <div class="form-field full-width" data-field="ownerId">
             <label for="ownerId"> Project Owner <span class="required">*</span> </label>
 
             <p-select
@@ -159,7 +158,6 @@
               placeholder="Select project owner"
               [filter]="true"
               filterBy="fullName,employeeCode"
-              [showClear]="true"
               [fluid]="true"
               appendTo="body"
             />
@@ -170,9 +168,8 @@
           </div>
 
           <!-- STATUS: EDIT ONLY -->
-
           @if (isEditMode()) {
-            <div class="form-field full-width">
+            <div class="form-field full-width" data-field="status">
               <label for="projectStatus"> Project Status <span class="required">*</span> </label>
 
               <p-select
@@ -193,10 +190,16 @@
             </div>
           }
         </div>
+
+        @if (form.hasError('invalidDateRange')) {
+          <p-message
+            severity="error"
+            text="Target end date cannot be before the project start date."
+          />
+        }
       </div>
 
       <!-- RESOURCE REQUIREMENTS -->
-
       <div class="form-card">
         <div class="section-heading requirements-heading">
           <div class="heading-left">
@@ -222,14 +225,13 @@
 
         <div formArrayName="requirements" class="requirements-list">
           @for (requirement of requirements.controls; track requirement; let i = $index) {
-            <div class="requirement-row" [formGroupName]="i">
+            <div class="requirement-row" [formGroupName]="i" [attr.data-requirement-index]="i">
               <div class="requirement-number">
                 {{ i + 1 }}
               </div>
 
               <!-- SKILL -->
-
-              <div class="form-field skill-field">
+              <div class="form-field skill-field" data-field="skillId">
                 <label [for]="'skill-' + i"> Skill <span class="required">*</span> </label>
 
                 <p-select
@@ -250,8 +252,7 @@
               </div>
 
               <!-- CAPACITY -->
-
-              <div class="form-field capacity-field">
+              <div class="form-field capacity-field" data-field="requiredCapacityPercentage">
                 <label [for]="'capacity-' + i"> Required Capacity (%) </label>
 
                 <p-inputnumber
@@ -272,16 +273,17 @@
               </div>
 
               <!-- REMOVE -->
-
-              <p-button
-                icon="pi pi-trash"
-                severity="danger"
-                [text]="true"
-                [rounded]="true"
-                ariaLabel="Remove skill"
-                [disabled]="requirements.length === 1 || submitting()"
-                (onClick)="removeRequirement(i)"
-              />
+              <div class="requirement-remove">
+                <p-button
+                  icon="pi pi-trash"
+                  severity="danger"
+                  [text]="true"
+                  [rounded]="true"
+                  ariaLabel="Remove skill"
+                  [disabled]="requirements.length === 1 || submitting()"
+                  (onClick)="removeRequirement(i)"
+                />
+              </div>
             </div>
           }
         </div>
@@ -293,7 +295,6 @@
       </div>
 
       <!-- ACTIONS -->
-
       <div class="form-actions">
         <p-button
           label="Cancel"
@@ -308,9 +309,109 @@
           [label]="isEditMode() ? 'Save Changes' : 'Create Project'"
           icon="pi pi-check"
           [loading]="submitting()"
-          [disabled]="loading() || submitting() || !owners().length || !skills().length"
+          [disabled]="
+            loading() ||
+            submitting() ||
+            reviewDialogVisible() ||
+            !owners().length ||
+            !skills().length ||
+            (isEditMode() && !hasChanges())
+          "
         />
       </div>
     </form>
   }
 </section>
+
+<!-- EDIT REVIEW DIALOG -->
+<p-dialog
+  header="Review Project Changes"
+  [visible]="reviewDialogVisible()"
+  (visibleChange)="onReviewDialogVisibleChange($event)"
+  [modal]="true"
+  appendTo="body"
+  position="center"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!submitting()"
+  [closeOnEscape]="!submitting()"
+  [dismissableMask]="false"
+  [style]="{
+    width: '36rem',
+    maxWidth: 'calc(100vw - 2rem)',
+  }"
+>
+  @if (project(); as p) {
+    <div class="project-review">
+      <p class="review-intro">Review the project details before saving your changes.</p>
+
+      <div class="review-context">
+        <div>
+          <span class="review-label">Project</span>
+          <strong>{{ p.name }}</strong>
+        </div>
+
+        <div>
+          <span class="review-label">Project Code</span>
+          <strong>{{ p.projectCode }}</strong>
+        </div>
+      </div>
+
+      <div class="review-table-wrapper">
+        <table class="review-table">
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Previous</th>
+              <th scope="col">New</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (field of reviewFields(); track field.label) {
+              <tr [class.changed-row]="field.changed">
+                <th scope="row">
+                  {{ field.label }}
+                </th>
+
+                <td>
+                  {{ field.previous }}
+                </td>
+
+                <td>
+                  <span [class.changed-value]="field.changed">
+                    {{ field.proposed }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <p class="review-note">
+        <i class="pi pi-info-circle"></i>
+        Changes will still be checked against project lifecycle, ownership, and allocation-date
+        consistency rules.
+      </p>
+    </div>
+  }
+
+  <ng-template #footer>
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="submitting()"
+      (onClick)="cancelEditReview()"
+    />
+
+    <p-button
+      label="Confirm Changes"
+      icon="pi pi-check"
+      [loading]="submitting()"
+      [disabled]="submitting()"
+      (onClick)="confirmEditReview()"
+    />
+  </ng-template>
+</p-dialog>

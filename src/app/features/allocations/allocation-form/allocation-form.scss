@@ -378,3 +378,9 @@
     animation: none;
   }
 }
+
+:host ::ng-deep {
+  .form-field .p-select.ng-invalid.ng-touched .p-select-label.p-placeholder {
+    color: var(--p-text-muted-color) !important;
+  }
+}

@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { environment } from '../../../enviroments/environment';
+
 import {
   DashboardOverviewResponse,
   EmployeeUtilizationResponse,
@@ -31,11 +32,19 @@ export class DashboardApiService {
     return this.http.get<EmployeeUtilizationResponse[]>(`${this.apiUrl}/utilization`, { params });
   }
 
-  getStaffingGaps(evaluationDate?: string, projectId?: number): Observable<StaffingGapResponse[]> {
+  getStaffingGaps(
+    evaluationDate?: string,
+    projectId?: number,
+    includeZeroGaps = false,
+  ): Observable<StaffingGapResponse[]> {
     let params = this.createDateParams(evaluationDate);
 
     if (projectId != null) {
       params = params.set('projectId', projectId);
+    }
+
+    if (includeZeroGaps) {
+      params = params.set('includeZeroGaps', true);
     }
 
     return this.http.get<StaffingGapResponse[]>(`${this.apiUrl}/staffing-gaps`, { params });

@@ -95,7 +95,7 @@
         <div class="detail-field">
           <span class="field-label">Start Date</span>
           <span class="field-value">
-            {{ p.startDate | date: 'dd MMM yyyy' : 'UTC' }}
+            {{ p.startDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
           </span>
         </div>
 
@@ -103,7 +103,7 @@
           <span class="field-label">Target End Date</span>
           <span class="field-value">
             @if (p.targetEndDate) {
-              {{ p.targetEndDate | date: 'dd MMM yyyy' : 'UTC' }}
+              {{ p.targetEndDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
             } @else {
               Not specified
             }
@@ -112,6 +112,7 @@
 
         <div class="detail-field description-field full-width">
           <span class="field-label">Description</span>
+
           <span class="field-value description-text">
             {{ p.description || 'No description provided.' }}
           </span>
@@ -145,7 +146,9 @@
 
         <div class="summary-item">
           <span class="summary-label">Required FTE</span>
-          <strong>{{ totalRequiredFte() | number: '1.1-2' }}</strong>
+          <strong>
+            {{ totalRequiredFte() | number: '1.1-2' }}
+          </strong>
         </div>
       </div>
 
@@ -181,5 +184,182 @@
         </ng-template>
       </p-table>
     </div>
+
+    @if (canViewStaffing()) {
+      <!-- CURRENT ALLOCATIONS -->
+      <div class="detail-card">
+        <div class="section-heading">
+          <div class="section-icon">
+            <i class="pi pi-calendar"></i>
+          </div>
+
+          <div>
+            <h2>Current Allocations</h2>
+            <p>Employee allocations active as of today, based on their assignment dates.</p>
+          </div>
+        </div>
+
+        @if (allocationsError()) {
+          <div class="section-error">
+            <p-message severity="error" [text]="allocationsError()!" />
+
+            <p-button
+              label="Retry"
+              icon="pi pi-refresh"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="loadCurrentAllocations(p.id)"
+            />
+          </div>
+        }
+
+        <p-table
+          [value]="currentAllocations()"
+          [lazy]="true"
+          [paginator]="true"
+          [rows]="allocationsPageSize()"
+          [first]="allocationsPage() * allocationsPageSize()"
+          [totalRecords]="allocationsTotal()"
+          [rowsPerPageOptions]="allocationsPageSizeOptions"
+          [loading]="allocationsLoading()"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="Showing {first} to {last} of {totalRecords} allocations"
+          [paginatorDropdownAppendTo]="'body'"
+          [tableStyle]="{ 'min-width': '750px' }"
+          (onPage)="onAllocationsPageChange($event)"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Employee</th>
+              <th>Skill</th>
+              <th>Allocation</th>
+              <th>Start Date</th>
+              <th>End Date</th>
+            </tr>
+          </ng-template>
+
+          <ng-template #body let-allocation>
+            <tr>
+              <td>
+                <a class="employee-link" [routerLink]="['/employees', allocation.employee.id]">
+                  {{ allocation.employee.fullName }}
+                </a>
+              </td>
+
+              <td>
+                {{ allocation.skill.name }}
+              </td>
+
+              <td>
+                <span class="allocation-percentage"> {{ allocation.allocationPercentage }}% </span>
+              </td>
+
+              <td>
+                {{ allocation.startDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+              </td>
+
+              <td>
+                @if (allocation.endDate) {
+                  {{ allocation.endDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+                } @else {
+                  <span class="muted-text">Open-ended</span>
+                }
+              </td>
+            </tr>
+          </ng-template>
+
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="5">
+                <div class="table-empty-state">No current allocations found for this project.</div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+
+      <!-- CURRENT STAFFING COVERAGE -->
+      <div class="detail-card">
+        <div class="section-heading">
+          <div class="section-icon">
+            <i class="pi pi-chart-bar"></i>
+          </div>
+
+          <div>
+            <h2>Current Staffing Coverage</h2>
+            <p>Skill-wise required and allocated capacity as of today.</p>
+          </div>
+        </div>
+
+        @if (!isProjectActiveToday()) {
+          <p-message
+            severity="info"
+            text="Current staffing coverage is not applicable because this project is not active today."
+          />
+        } @else if (p.requirements.length === 0) {
+          <p-message
+            severity="info"
+            text="No resource requirements have been defined for this project."
+          />
+        } @else if (staffingError()) {
+          <div class="section-error">
+            <p-message severity="error" [text]="staffingError()!" />
+
+            <p-button
+              label="Retry"
+              icon="pi pi-refresh"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="loadStaffingGaps(p.id)"
+            />
+          </div>
+        } @else if (staffingLoading()) {
+          <p-skeleton height="3rem" />
+          <p-skeleton height="3rem" styleClass="mt-3" />
+        } @else {
+          <p-table [value]="staffingGaps()" [tableStyle]="{ 'min-width': '600px' }">
+            <ng-template #header>
+              <tr>
+                <th>Skill</th>
+                <th>Required Capacity</th>
+                <th>Allocated Capacity</th>
+                <th>Gap</th>
+              </tr>
+            </ng-template>
+
+            <ng-template #body let-gap>
+              <tr [class.staffing-healthy]="gap.gapCapacity === 0">
+                <td>
+                  <span class="skill-name">
+                    {{ gap.skillName }}
+                  </span>
+                </td>
+
+                <td>{{ gap.requiredCapacity }}%</td>
+
+                <td>{{ gap.allocatedCapacity }}%</td>
+
+                <td>
+                  <span
+                    [class.staffing-gap-value]="gap.gapCapacity > 0"
+                    [class.staffing-zero-gap]="gap.gapCapacity === 0"
+                  >
+                    {{ gap.gapCapacity }}%
+                  </span>
+                </td>
+              </tr>
+            </ng-template>
+
+            <ng-template #emptymessage>
+              <tr>
+                <td colspan="4">
+                  <div class="table-empty-state">No staffing coverage data available.</div>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+        }
+      </div>
+    }
   }
 </section>

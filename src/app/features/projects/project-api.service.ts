@@ -4,7 +4,12 @@ import { Observable } from 'rxjs';
 
 import { environment } from '../../../enviroments/environment';
 
-import { PageResponse, ProjectListResponse } from './project.models';
+import {
+  PageResponse,
+  ProjectListResponse,
+  ProjectListingFilters,
+  ProjectListingSort,
+} from './project.models';
 
 import {
   CreateProjectRequest,
@@ -25,8 +30,33 @@ export class ProjectApiService {
   private readonly employeeUrl = `${environment.apiUrl}/employees`;
   private readonly skillUrl = `${environment.apiUrl}/skills`;
 
-  getProjects(page: number, size: number): Observable<PageResponse<ProjectListResponse>> {
-    const params = new HttpParams().set('page', page).set('size', size).set('sort', 'id,desc');
+  getProjects(
+    page: number,
+    size: number,
+    filters?: ProjectListingFilters,
+    sorts: ProjectListingSort[] = [],
+  ): Observable<PageResponse<ProjectListResponse>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+
+    if (filters) {
+      const search = filters.search.trim();
+
+      if (search) {
+        params = params.set('search', search);
+      }
+
+      if (filters.ownerId !== null) {
+        params = params.set('ownerId', filters.ownerId);
+      }
+
+      if (filters.status !== null) {
+        params = params.set('status', filters.status);
+      }
+    }
+
+    for (const sort of sorts) {
+      params = params.append('sort', `${sort.field},${sort.order === 1 ? 'asc' : 'desc'}`);
+    }
 
     return this.http.get<PageResponse<ProjectListResponse>>(this.projectUrl, { params });
   }
@@ -37,6 +67,12 @@ export class ProjectApiService {
 
   getEligibleOwners(): Observable<EmployeeSummaryResponse[]> {
     const params = new HttpParams().set('managerOrAdminOnly', true);
+
+    return this.http.get<EmployeeSummaryResponse[]>(`${this.employeeUrl}/summary`, { params });
+  }
+
+  getOwnerFilterOptions(): Observable<EmployeeSummaryResponse[]> {
+    const params = new HttpParams().set('includeInactive', true);
 
     return this.http.get<EmployeeSummaryResponse[]>(`${this.employeeUrl}/summary`, { params });
   }

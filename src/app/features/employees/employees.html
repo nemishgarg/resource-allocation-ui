@@ -46,8 +46,8 @@
         pInputText
         class="filter-search"
         type="text"
-        placeholder="Search Employees"
-        aria-label="Search employees"
+        placeholder="Search emp. name or code"
+        aria-label="Search Employees by name or code"
         maxlength="100"
         [ngModel]="filters().search"
         (ngModelChange)="updateFilter('search', $event)"

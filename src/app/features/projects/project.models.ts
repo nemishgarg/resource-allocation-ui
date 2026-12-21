@@ -26,3 +26,14 @@ export interface ProjectSummaryResponse {
   projectCode: string;
   name: string;
 }
+
+export interface ProjectListingFilters {
+  search: string;
+  ownerId: number | null;
+  status: ProjectStatus | null;
+}
+
+export interface ProjectListingSort {
+  field: string;
+  order: 1 | -1;
+}

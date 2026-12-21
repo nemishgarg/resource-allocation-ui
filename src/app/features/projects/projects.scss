@@ -11,7 +11,7 @@
   animation: page-enter 400ms ease-out;
 }
 
-// PAGE HEADER
+/* PAGE HEADER */
 
 .page-header {
   display: flex;
@@ -46,7 +46,7 @@
   }
 }
 
-// PROJECT CARD
+/* PROJECT CARD */
 
 .projects-card {
   min-width: 0;
@@ -88,18 +88,83 @@
   font-weight: 650;
 }
 
-// TABLE CONTENT
+/* FILTER TOOLBAR */
+
+.filter-toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--p-content-border-color);
+  overflow-x: auto;
+
+  .filter-search {
+    flex: 1 1 220px;
+    min-width: 170px;
+    width: 100%;
+  }
+
+  p-select {
+    flex: 1 1 200px;
+    min-width: 170px;
+  }
+
+  p-button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+
+.filter-error-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  background: var(--p-red-50);
+  border-bottom: 1px solid var(--p-red-200);
+}
+
+.filter-error-message {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  color: var(--p-red-700);
+  font-size: 0.825rem;
+
+  i {
+    flex-shrink: 0;
+  }
+}
+
+.filter-error-bar p-button {
+  flex-shrink: 0;
+}
+
+/* MULTI-SORT HINT */
+
+.sort-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.5rem;
+  color: var(--p-text-muted-color);
+  font-size: 0.75rem;
+
+  i {
+    color: var(--p-primary-color);
+    font-size: 0.8rem;
+  }
+}
+
+/* TABLE CONTENT */
 
 .project-code {
   font-size: 0.8rem;
   font-weight: 650;
   color: var(--p-primary-color);
-}
-
-.project-name-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
 }
 
 .project-name {
@@ -137,27 +202,23 @@
   }
 }
 
-// ACTION ICON ALIGNMENT
+/* ACTION ICON ALIGNMENT */
 
 .action-column {
-  width: 110px;
-  min-width: 110px;
+  width: 130px;
+  min-width: 130px;
   text-align: center;
 }
 
 .row-actions {
-  display: grid;
-
-  // Reserve consistent positions for View and Edit.
-  grid-template-columns: 1.75rem 1.75rem;
-
+  display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   gap: 0.35rem;
   min-height: 1.75rem;
 }
 
-// EMPTY STATE
+/* EMPTY AND ERROR STATES */
 
 .empty-state {
   display: flex;
@@ -187,9 +248,50 @@
   }
 }
 
-// PRIMENG TABLE OVERRIDES
+.error-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+/* PRIMENG FILTERS, TABLE AND PAGINATOR */
 
 :host ::ng-deep {
+  .filter-toolbar {
+    .p-inputtext {
+      font-size: 0.75rem;
+      padding: 0.5rem 0.65rem;
+    }
+
+    .p-select {
+      width: 100%;
+      font-size: 0.75rem;
+    }
+
+    .p-select-label {
+      font-size: 0.75rem;
+      padding: 0.5rem 0.65rem;
+    }
+
+    .p-button {
+      font-size: 0.75rem;
+      white-space: nowrap;
+      border: 1px solid transparent;
+      box-shadow: none;
+    }
+
+    .p-button:focus:not(:focus-visible) {
+      outline: none;
+      box-shadow: none;
+    }
+
+    .p-button:focus-visible {
+      outline: 2px solid var(--p-primary-color);
+      outline-offset: 2px;
+    }
+  }
+
   .p-datatable-wrapper,
   .p-datatable-table-container {
     overflow-x: auto;
@@ -197,11 +299,23 @@
 
   .p-datatable-thead > tr > th {
     padding: 0.55rem 0.85rem;
-    font-size: 0.75rem;
-    font-weight: 650;
+    background: var(--p-content-hover-background);
+    color: var(--p-text-color);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
     white-space: nowrap;
-    background: var(--p-content-background);
-    color: var(--p-text-muted-color);
+    border-bottom: 1px solid var(--p-content-border-color);
+  }
+
+  .p-datatable-thead .p-sortable-column-icon {
+    font-size: 0.8rem;
+    vertical-align: middle;
+  }
+
+  .p-datatable-tbody > tr {
+    height: 36px;
+    transition: background 150ms ease;
   }
 
   .p-datatable-tbody > tr > td {
@@ -212,15 +326,10 @@
     border-color: var(--p-content-border-color);
   }
 
-  .p-datatable-tbody > tr {
-    transition: background 150ms ease;
-  }
-
   .p-datatable-tbody > tr:hover {
     background: var(--p-content-hover-background);
   }
 
-  // Compact action buttons.
   .row-actions .p-button {
     width: 1.75rem;
     height: 1.75rem;
@@ -232,22 +341,70 @@
     font-size: 0.8rem;
   }
 
-  // Keep status badges compact.
   .p-datatable-tbody .p-tag {
     font-size: 0.7rem;
     padding: 0.2rem 0.5rem;
     line-height: 1.2;
   }
 
-  // Pagination.
+  /* PAGINATOR */
+
   .p-paginator {
     border-top: 1px solid var(--p-content-border-color);
     padding: 0.5rem;
     border-radius: 0 0 1rem 1rem;
+    font-size: 0.75rem;
+    align-items: center;
+  }
+
+  .p-paginator-page,
+  .p-paginator-first,
+  .p-paginator-prev,
+  .p-paginator-next,
+  .p-paginator-last {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0;
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+
+  .p-paginator-current {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .p-paginator .p-select {
+    display: inline-flex;
+    align-items: center;
+    height: 2rem;
+    min-height: 2rem;
+    font-size: 0.75rem;
+  }
+
+  .p-paginator .p-select-label {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+
+  .p-paginator .p-select-dropdown {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
   }
 }
 
-// PAGE ANIMATION
+/* ANIMATION */
 
 @keyframes page-enter {
   from {
@@ -261,7 +418,7 @@
   }
 }
 
-// RESPONSIVE DESIGN
+/* RESPONSIVE */
 
 @media (max-width: 768px) {
   .projects-page {
@@ -281,10 +438,23 @@
     font-size: 0.7rem;
   }
 
-  :host ::ng-deep {
-    .p-paginator {
-      gap: 0.5rem;
-    }
+  .filter-toolbar {
+    padding: 1rem;
+  }
+
+  :host ::ng-deep .p-paginator {
+    gap: 0.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .filter-error-bar {
+    flex-wrap: wrap;
+    padding: 0.75rem 1rem;
+  }
+
+  .filter-error-bar p-button {
+    margin-left: auto;
   }
 }
 

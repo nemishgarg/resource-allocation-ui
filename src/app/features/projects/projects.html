@@ -14,28 +14,112 @@
   </div>
 
   @if (errorMessage()) {
-    <p-message severity="error" [text]="errorMessage()!" />
+    <div class="error-container">
+      <p-message severity="error" [text]="errorMessage()!" />
 
-    <p-button
-      label="Retry"
-      icon="pi pi-refresh"
-      severity="secondary"
-      [outlined]="true"
-      (onClick)="loadProjects()"
-    />
+      <p-button
+        label="Retry"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="loadProjects()"
+      />
+    </div>
   }
 
   <div class="projects-card">
     <div class="card-header">
       <div>
         <h2>All Projects</h2>
-
         <p>View and explore projects across your organization.</p>
       </div>
 
       <span class="project-count"> {{ totalRecords() }} Projects </span>
     </div>
 
+    <!-- FILTER TOOLBAR -->
+    <div class="filter-toolbar">
+      <input
+        pInputText
+        class="filter-search"
+        type="text"
+        placeholder="Search project name or code"
+        aria-label="Search project name or code"
+        maxlength="100"
+        [ngModel]="filters().search"
+        (ngModelChange)="updateFilter('search', $event)"
+      />
+
+      <p-select
+        [options]="owners()"
+        optionLabel="fullName"
+        optionValue="id"
+        placeholder="All Owners"
+        ariaLabel="Filter by project owner"
+        [showClear]="true"
+        [filter]="true"
+        filterBy="fullName,employeeCode"
+        [loading]="filtersLoading()"
+        [ngModel]="filters().ownerId"
+        (ngModelChange)="updateFilter('ownerId', $event)"
+        appendTo="body"
+      />
+
+      <p-select
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="All Statuses"
+        ariaLabel="Filter by project status"
+        [showClear]="true"
+        [ngModel]="filters().status"
+        (ngModelChange)="updateFilter('status', $event)"
+        appendTo="body"
+      />
+
+      <p-button
+        label="Clear Filters"
+        icon="pi pi-filter-slash"
+        severity="secondary"
+        [text]="true"
+        [disabled]="!hasActiveFilters()"
+        (onClick)="clearFilters()"
+      />
+
+      <p-button
+        label="Reset Sort"
+        icon="pi pi-sort-alt"
+        severity="secondary"
+        [text]="true"
+        [disabled]="!hasCustomSorting()"
+        (onClick)="resetSorting()"
+      />
+    </div>
+
+    @if (filterError()) {
+      <div class="filter-error-bar">
+        <div class="filter-error-message">
+          <i class="pi pi-exclamation-triangle"></i>
+          <span>{{ filterError() }}</span>
+        </div>
+
+        <p-button
+          label="Retry Filters"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [text]="true"
+          (onClick)="loadFilterOptions()"
+        />
+      </div>
+    }
+
+    <!-- MULTI-SORT HINT -->
+    <div class="sort-hint">
+      <i class="pi pi-info-circle"></i>
+      <span> Hold Ctrl and click column headers to sort by multiple columns. </span>
+    </div>
+
+    <!-- PROJECT TABLE -->
     <p-table
       [value]="projects()"
       [lazy]="true"
@@ -47,17 +131,39 @@
       [loading]="loading()"
       [showCurrentPageReport]="true"
       currentPageReportTemplate="Showing {first} to {last} of {totalRecords} projects"
-      [tableStyle]="{ 'min-width': '750px' }"
+      [tableStyle]="{ 'min-width': '850px' }"
       [paginatorDropdownAppendTo]="'body'"
-      (onPage)="onPageChange($event)"
+      sortMode="multiple"
+      [multiSortMeta]="sorts()"
+      (onLazyLoad)="onLazyLoad($event)"
     >
       <ng-template #header>
         <tr>
-          <th>Project Code</th>
-          <th>Project Name</th>
-          <th>Owner</th>
-          <th>Status</th>
-          <th>Target End Date</th>
+          <th pSortableColumn="projectCode">
+            Project Code
+            <p-sortIcon field="projectCode" />
+          </th>
+
+          <th pSortableColumn="projectName">
+            Project Name
+            <p-sortIcon field="projectName" />
+          </th>
+
+          <th pSortableColumn="ownerName">
+            Owner
+            <p-sortIcon field="ownerName" />
+          </th>
+
+          <th pSortableColumn="status">
+            Status
+            <p-sortIcon field="status" />
+          </th>
+
+          <th pSortableColumn="targetEndDate">
+            Target End Date
+            <p-sortIcon field="targetEndDate" />
+          </th>
+
           <th class="action-column">Actions</th>
         </tr>
       </ng-template>
@@ -119,7 +225,7 @@
                 [rounded]="true"
                 ariaLabel="View project details"
                 pTooltip="View project details"
-                tooltipPosition="top"
+                tooltipPosition="left"
                 (onClick)="viewProject(project.id)"
               />
 
@@ -135,6 +241,19 @@
                   (onClick)="editProject(project.id)"
                 />
               }
+
+              @if (canViewAllocations()) {
+                <p-button
+                  icon="pi pi-calendar"
+                  severity="secondary"
+                  [text]="true"
+                  [rounded]="true"
+                  ariaLabel="View project allocations"
+                  pTooltip="View Allocations"
+                  tooltipPosition="left"
+                  (onClick)="viewProjectAllocations(project.id)"
+                />
+              }
             </div>
           </td>
         </tr>
@@ -145,10 +264,13 @@
           <td colspan="6">
             <div class="empty-state">
               <i class="pi pi-folder-open"></i>
-
               <h3>No projects found</h3>
 
-              <p>Projects will appear here once they are created.</p>
+              @if (hasActiveFilters()) {
+                <p>Try adjusting or clearing your filters.</p>
+              } @else {
+                <p>Projects will appear here once they are created.</p>
+              }
             </div>
           </td>
         </tr>

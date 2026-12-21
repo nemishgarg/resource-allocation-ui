@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
+import { formatDate } from '../../shared/date.utils';
+import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { finalize, forkJoin } from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
@@ -31,7 +33,7 @@ interface RiskHorizonOption {
 @Component({
   selector: 'app-dashboard',
   imports: [
-    DatePipe,
+    LocalDatePipe,
     DecimalPipe,
     CardModule,
     TableModule,
@@ -78,7 +80,7 @@ export class Dashboard {
   }
 
   loadDashboard(): void {
-    const date = this.formatDate(this.evaluationDate());
+    const date = formatDate(this.evaluationDate());
 
     this.loading.set(true);
     this.errorMessage.set(null);
@@ -154,11 +156,4 @@ export class Dashboard {
     return status.replaceAll('_', ' ');
   }
 
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  }
 }

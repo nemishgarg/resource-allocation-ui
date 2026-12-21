@@ -33,6 +33,7 @@ import { SelectModule } from 'primeng/select';
 import { SkeletonModule } from 'primeng/skeleton';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { formatDate, parseDate } from '../../../shared/date.utils';
 import { EmployeeApiService } from '../employee-api.service';
 
 import {
@@ -265,7 +266,7 @@ export class EmployeeForm {
         email: employee.email,
         designationId: employee.designation.id,
         managerId: employee.manager?.id ?? null,
-        joinDate: this.parseDate(employee.joinDate),
+        joinDate: parseDate(employee.joinDate),
         skillIds: employee.skills.map((skill) => skill.id),
       },
       { emitEvent: false },
@@ -280,20 +281,6 @@ export class EmployeeForm {
     });
 
     this.refreshChangeTracking();
-  }
-
-  private parseDate(value: string): Date {
-    const [year, month, day] = value.split('-').map(Number);
-
-    return new Date(year, month - 1, day);
-  }
-
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
   }
 
   private getSaveErrorMessage(error: HttpErrorResponse): string {
@@ -604,7 +591,7 @@ export class EmployeeForm {
     const request: CreateEmployeeRequest = {
       ...commonData,
       email: value.email!.trim(),
-      joinDate: this.formatDate(value.joinDate),
+      joinDate: formatDate(value.joinDate),
     };
 
     this.saveEmployee(this.employeeApi.createEmployee(request), false);

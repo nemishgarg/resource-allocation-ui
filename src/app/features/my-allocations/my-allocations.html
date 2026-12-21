@@ -187,13 +187,13 @@
 
           <!-- START DATE -->
           <td>
-            {{ allocation.startDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+            {{ allocation.startDate | localDate }}
           </td>
 
           <!-- END DATE -->
           <td>
             @if (allocation.endDate) {
-              {{ allocation.endDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+              {{ allocation.endDate | localDate }}
             } @else {
               <span class="muted-text">Open-ended</span>
             }

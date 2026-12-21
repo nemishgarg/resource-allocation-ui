@@ -210,7 +210,7 @@
 
           <td>
             @if (project.targetEndDate) {
-              {{ project.targetEndDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+              {{ project.targetEndDate | localDate }}
             } @else {
               <span class="muted-text"> Not specified </span>
             }

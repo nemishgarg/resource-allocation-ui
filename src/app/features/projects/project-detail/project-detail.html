@@ -95,7 +95,7 @@
         <div class="detail-field">
           <span class="field-label">Start Date</span>
           <span class="field-value">
-            {{ p.startDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+            {{ p.startDate | localDate }}
           </span>
         </div>
 
@@ -103,7 +103,7 @@
           <span class="field-label">Target End Date</span>
           <span class="field-value">
             @if (p.targetEndDate) {
-              {{ p.targetEndDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+              {{ p.targetEndDate | localDate }}
             } @else {
               Not specified
             }
@@ -255,12 +255,12 @@
               </td>
 
               <td>
-                {{ allocation.startDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+                {{ allocation.startDate | localDate }}
               </td>
 
               <td>
                 @if (allocation.endDate) {
-                  {{ allocation.endDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+                  {{ allocation.endDate | localDate }}
                 } @else {
                   <span class="muted-text">Open-ended</span>
                 }

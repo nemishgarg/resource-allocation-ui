@@ -38,6 +38,7 @@ import { TextareaModule } from 'primeng/textarea';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
+import { formatDate, parseDate } from '../../../shared/date.utils';
 
 import { ProjectApiService } from '../project-api.service';
 
@@ -299,8 +300,8 @@ export class ProjectForm {
       name: (value.name ?? '').trim(),
       description: value.description?.trim() || null,
       ownerId: value.ownerId,
-      startDate: value.startDate ? this.formatDate(value.startDate) : null,
-      targetEndDate: value.targetEndDate ? this.formatDate(value.targetEndDate) : null,
+      startDate: value.startDate ? formatDate(value.startDate) : null,
+      targetEndDate: value.targetEndDate ? formatDate(value.targetEndDate) : null,
       status: value.status ?? 'PLANNED',
       requirements: value.requirements.map((requirement) => ({
         skillId: requirement.skillId,
@@ -434,8 +435,8 @@ export class ProjectForm {
       {
         name: project.name,
         description: project.description ?? '',
-        startDate: this.parseDate(project.startDate),
-        targetEndDate: project.targetEndDate ? this.parseDate(project.targetEndDate) : null,
+        startDate: parseDate(project.startDate),
+        targetEndDate: project.targetEndDate ? parseDate(project.targetEndDate) : null,
         ownerId: project.ownerId,
         status: project.status,
       },
@@ -474,32 +475,16 @@ export class ProjectForm {
     this.refreshChangeTracking();
   }
 
-  private parseDate(value: string): Date {
-    const [year, month, day] = value.split('-').map(Number);
-
-    return new Date(year, month - 1, day);
-  }
-
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  }
-
   private displayDate(value: string | null): string {
     if (!value) {
       return 'Not specified';
     }
 
-    const [year, month, day] = value.split('-').map(Number);
-
     return new Intl.DateTimeFormat('en-GB', {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
-    }).format(new Date(year, month - 1, day));
+    }).format(parseDate(value));
   }
 
   private hasDuplicateSkills(): boolean {
@@ -857,8 +842,8 @@ export class ProjectForm {
     const commonData = {
       name: value.name!.trim(),
       description: value.description?.trim() || null,
-      startDate: this.formatDate(value.startDate),
-      targetEndDate: value.targetEndDate ? this.formatDate(value.targetEndDate) : null,
+      startDate: formatDate(value.startDate),
+      targetEndDate: value.targetEndDate ? formatDate(value.targetEndDate) : null,
       ownerId: value.ownerId,
       requirements,
     };

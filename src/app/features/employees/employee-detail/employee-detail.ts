@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { LocalDatePipe } from '../../../shared/local-date.pipe';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
@@ -20,7 +20,7 @@ import { EmployeeResponse, EmploymentStatus } from '../employee.models';
 @Component({
   selector: 'app-employee-detail',
   imports: [
-    DatePipe,
+    LocalDatePipe,
     RouterLink,
     ButtonModule,
     MessageModule,

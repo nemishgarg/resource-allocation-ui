@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 
-import { DatePipe } from '@angular/common';
+import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
@@ -54,7 +54,7 @@ interface ProjectLoadRequest {
     TagModule,
     MessageModule,
     TooltipModule,
-    DatePipe,
+    LocalDatePipe,
   ],
   templateUrl: './projects.html',
   styleUrl: './projects.scss',

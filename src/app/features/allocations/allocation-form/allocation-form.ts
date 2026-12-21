@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -34,6 +34,8 @@ import { TagModule } from 'primeng/tag';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { CurrentUserService } from '../../../core/auth/current-user.service';
+import { formatDate, parseDate } from '../../../shared/date.utils';
+import { LocalDatePipe } from '../../../shared/local-date.pipe';
 
 import { EmployeeApiService } from '../../employees/employee-api.service';
 import type { EmployeeResponse, EmployeeSummaryResponse } from '../../employees/employee.models';
@@ -92,7 +94,7 @@ interface ReviewField {
   imports: [
     RouterLink,
     ReactiveFormsModule,
-    DatePipe,
+    LocalDatePipe,
     DecimalPipe,
     ButtonModule,
     DatePickerModule,
@@ -186,12 +188,12 @@ export class AllocationForm {
 
   readonly projectStartDate = computed(() => {
     const startDate = this.selectedProject()?.startDate;
-    return startDate ? this.parseDate(startDate) : undefined;
+    return startDate ? parseDate(startDate) : undefined;
   });
 
   readonly projectEndDate = computed(() => {
     const endDate = this.selectedProject()?.targetEndDate;
-    return endDate ? this.parseDate(endDate) : undefined;
+    return endDate ? parseDate(endDate) : undefined;
   });
 
   readonly cancelRoute = computed(() => {
@@ -277,8 +279,8 @@ export class AllocationForm {
     return {
       skillId: value.skillId,
       allocationPercentage: value.allocationPercentage,
-      startDate: value.startDate ? this.formatDate(value.startDate) : null,
-      endDate: value.endDate ? this.formatDate(value.endDate) : null,
+      startDate: value.startDate ? formatDate(value.startDate) : null,
+      endDate: value.endDate ? formatDate(value.endDate) : null,
     };
   }
 
@@ -405,8 +407,8 @@ export class AllocationForm {
               projectId: allocation.project.id,
               skillId: allocation.skill.id,
               allocationPercentage: allocation.allocationPercentage,
-              startDate: this.parseDate(allocation.startDate),
-              endDate: allocation.endDate ? this.parseDate(allocation.endDate) : null,
+              startDate: parseDate(allocation.startDate),
+              endDate: allocation.endDate ? parseDate(allocation.endDate) : null,
             },
             { emitEvent: false },
           );
@@ -471,19 +473,6 @@ export class AllocationForm {
     }
   }
 
-  private parseDate(value: string): Date {
-    const [year, month, day] = value.split('-').map(Number);
-    return new Date(year, month - 1, day);
-  }
-
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  }
-
   private displayDate(value: string | null): string {
     if (!value) {
       return 'Open-ended';
@@ -494,7 +483,7 @@ export class AllocationForm {
       month: 'short',
       year: 'numeric',
       timeZone: 'UTC',
-    }).format(new Date(`${value}T00:00:00Z`));
+    }).format(parseDate(value));
   }
 
   private getSkillName(skillId: number): string {
@@ -779,8 +768,8 @@ export class AllocationForm {
       return;
     }
 
-    const startDate = this.formatDate(value.startDate);
-    const endDate = value.endDate ? this.formatDate(value.endDate) : null;
+    const startDate = formatDate(value.startDate);
+    const endDate = value.endDate ? formatDate(value.endDate) : null;
 
     if (startDate < project.startDate) {
       this.errorMessage.set('Allocation start date cannot be before the project start date.');

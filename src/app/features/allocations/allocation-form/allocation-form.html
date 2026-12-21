@@ -233,7 +233,7 @@
             <div class="info-item">
               <span class="info-label">Project Start Date</span>
               <strong>
-                {{ project.startDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+                {{ project.startDate | localDate }}
               </strong>
             </div>
 
@@ -241,7 +241,7 @@
               <span class="info-label">Target End Date</span>
               <strong>
                 @if (project.targetEndDate) {
-                  {{ project.targetEndDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+                  {{ project.targetEndDate | localDate }}
                 } @else {
                   Open-ended
                 }

@@ -1,4 +1,6 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
+import { formatDate } from '../../../shared/date.utils';
+import { LocalDatePipe } from '../../../shared/local-date.pipe';
 import { HttpErrorResponse } from '@angular/common/http';
 
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
@@ -28,7 +30,7 @@ import { ProjectStatus } from '../project.models';
 @Component({
   selector: 'app-project-detail',
   imports: [
-    DatePipe,
+    LocalDatePipe,
     DecimalPipe,
     RouterLink,
     ButtonModule,
@@ -118,7 +120,7 @@ export class ProjectDetail {
       return false;
     }
 
-    const today = this.formatDate(new Date());
+    const today = formatDate(new Date());
 
     return (
       project.startDate <= today &&
@@ -285,11 +287,4 @@ export class ProjectDetail {
     return status.replaceAll('_', ' ');
   }
 
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  }
 }

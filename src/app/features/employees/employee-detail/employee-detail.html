@@ -132,7 +132,7 @@
         <div class="detail-field">
           <span class="field-label">Joining Date</span>
           <span class="field-value">
-            {{ e.joinDate + 'T00:00:00Z' | date: 'dd MMM yyyy' : 'UTC' }}
+            {{ e.joinDate | localDate }}
           </span>
         </div>
 

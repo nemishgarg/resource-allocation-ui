@@ -1,4 +1,5 @@
-import { DatePipe } from '@angular/common';
+import { formatDate } from '../../shared/date.utils';
+import { LocalDatePipe } from '../../shared/local-date.pipe';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -58,7 +59,7 @@ interface RouteAllocationFilters {
 @Component({
   selector: 'app-allocations',
   imports: [
-    DatePipe,
+    LocalDatePipe,
     FormsModule,
     RouterLink,
     ButtonModule,
@@ -407,7 +408,7 @@ export class Allocations {
   }
 
   getAllocationStatus(allocation: AllocationResponse): AllocationStatusFilter {
-    const today = this.formatDate(new Date());
+    const today = formatDate(new Date());
 
     if (allocation.startDate > today) {
       return 'UPCOMING';
@@ -433,11 +434,4 @@ export class Allocations {
     }
   }
 
-  private formatDate(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-
-    return `${year}-${month}-${day}`;
-  }
 }

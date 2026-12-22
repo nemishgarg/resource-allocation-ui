@@ -1,17 +1,17 @@
 <div class="dashboard-page">
-  <!-- Dashboard Heading -->
+  <!-- DASHBOARD HEADER -->
   <div class="dashboard-heading">
     <div>
       <span class="page-eyebrow">CAPACITY PLANNING</span>
 
       <h1>Dashboard Overview</h1>
 
-      <p>Monitor resource utilization, staffing gaps, and upcoming project risks.</p>
+      <p>Monitor resource availability, project staffing health, and upcoming capacity risks.</p>
     </div>
 
     <div class="dashboard-filters">
       <div class="filter-field">
-        <label for="evaluationDate">Capacity Snapshot</label>
+        <label for="evaluationDate"> Capacity Snapshot </label>
 
         <p-datepicker
           inputId="evaluationDate"
@@ -29,45 +29,67 @@
         severity="secondary"
         [outlined]="true"
         ariaLabel="Refresh dashboard"
-        [loading]="loading()"
+        [loading]="loading() || risksLoading()"
         (onClick)="loadDashboard()"
       />
     </div>
   </div>
 
+  <!-- SNAPSHOT EXPLANATION -->
+  <div class="snapshot-info">
+    <i class="pi pi-info-circle"></i>
+
+    <p>
+      <strong>Capacity Snapshot:</strong>
+      The overview metrics, project staffing health, and staffing gaps are calculated for
+      <strong>{{ snapshotDateLabel() }}</strong>. Upcoming Staffing Risks are evaluated separately,
+      starting today.
+    </p>
+  </div>
+
   @if (errorMessage()) {
-    <p-message severity="error" styleClass="w-full mb-4">
-      {{ errorMessage() }}
-    </p-message>
+    <div class="dashboard-error">
+      <p-message severity="error" [text]="errorMessage()!" />
+
+      <p-button
+        label="Retry Snapshot"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="loadSnapshot()"
+      />
+    </div>
   }
 
-  <!-- Summary Cards -->
-  <section class="overview-grid" aria-label="Capacity overview">
+  <!-- OVERVIEW METRICS -->
+  <section class="overview-grid" aria-label="Capacity overview" [attr.aria-busy]="loading()">
     @if (loading() && !overview()) {
       @for (item of [1, 2, 3, 4, 5]; track item) {
         <p-skeleton height="150px" borderRadius="16px" />
       }
     } @else {
+      <!-- UNDERSTAFFED PROJECTS -->
       <div class="metric-card metric-danger">
         <div class="metric-icon">
           <i class="pi pi-exclamation-triangle"></i>
         </div>
 
-        <span class="metric-label">Understaffed Projects</span>
+        <span class="metric-label"> Understaffed Projects </span>
 
         <strong class="metric-value">
           {{ overview()?.understaffedProjects ?? 0 }}
         </strong>
 
-        <span class="metric-caption"> Projects requiring resources </span>
+        <span class="metric-caption"> Projects requiring additional capacity </span>
       </div>
 
+      <!-- OVERSTAFFED PROJECTS -->
       <div class="metric-card metric-warning">
         <div class="metric-icon">
           <i class="pi pi-chart-line"></i>
         </div>
 
-        <span class="metric-label">Overstaffed Projects</span>
+        <span class="metric-label"> Overstaffed Projects </span>
 
         <strong class="metric-value">
           {{ overview()?.overstaffedProjects ?? 0 }}
@@ -76,26 +98,28 @@
         <span class="metric-caption"> Projects above planned capacity </span>
       </div>
 
+      <!-- AVAILABLE EMPLOYEES -->
       <div class="metric-card metric-success">
         <div class="metric-icon">
           <i class="pi pi-users"></i>
         </div>
 
-        <span class="metric-label">Available Employees</span>
+        <span class="metric-label"> Available Employees </span>
 
         <strong class="metric-value">
           {{ overview()?.availableEmployees ?? 0 }}
         </strong>
 
-        <span class="metric-caption"> Employees with free capacity </span>
+        <span class="metric-caption"> Employees with remaining capacity </span>
       </div>
 
+      <!-- FULLY ALLOCATED EMPLOYEES -->
       <div class="metric-card metric-primary">
         <div class="metric-icon">
           <i class="pi pi-check-circle"></i>
         </div>
 
-        <span class="metric-label">Fully Allocated</span>
+        <span class="metric-label"> Fully Allocated </span>
 
         <strong class="metric-value">
           {{ overview()?.fullyAllocatedEmployees ?? 0 }}
@@ -104,100 +128,164 @@
         <span class="metric-caption"> Employees at 100% utilization </span>
       </div>
 
+      <!-- AVAILABLE CAPACITY -->
       <div class="metric-card metric-indigo">
         <div class="metric-icon">
           <i class="pi pi-chart-bar"></i>
         </div>
 
-        <span class="metric-label">Available Capacity</span>
+        <span class="metric-label"> Available Capacity </span>
 
         <strong class="metric-value">
           {{ availableFte() | number: '1.1-1' }}
           <small>FTE</small>
         </strong>
 
-        <span class="metric-caption"> Total unallocated capacity </span>
+        <span class="metric-caption"> Total remaining employee capacity </span>
       </div>
     }
   </section>
 
-  <!-- Project Staffing Status -->
+  <!-- PROJECT STAFFING HEALTH -->
   <section class="dashboard-section">
     <div class="section-heading">
       <div>
         <h2>Project Staffing Health</h2>
-        <p>Current staffing status and upcoming risks</p>
+
+        <p>
+          Staffing coverage for projects relevant on
+          {{ snapshotDateLabel() }}. Showing up to six projects, prioritizing staffing shortages.
+        </p>
       </div>
+
+      <p-button
+        label="View All Projects"
+        severity="secondary"
+        [outlined]="true"
+        styleClass="view-all-projects-button"
+        routerLink="/projects"
+      />
     </div>
 
-    <div class="project-grid">
-      @for (project of projectStatuses(); track project.projectId) {
-        <div class="project-card">
-          <div class="project-card-header">
-            <span class="project-code">
-              {{ project.projectCode }}
-            </span>
+    @if (loading() && !overview()) {
+      <div class="project-grid">
+        @for (item of [1, 2, 3]; track item) {
+          <p-skeleton height="180px" borderRadius="16px" />
+        }
+      </div>
+    } @else {
+      <div class="project-grid">
+        @for (project of displayedProjects(); track project.projectId) {
+          <div class="project-card">
+            <div class="project-card-header">
+              <a class="project-code project-link" [routerLink]="['/projects', project.projectId]">
+                {{ project.projectCode }}
+              </a>
 
-            <p-tag
-              [value]="getStaffingLabel(project.staffingStatus)"
-              [severity]="getStaffingSeverity(project.staffingStatus)"
-            />
-          </div>
-
-          <h3>{{ project.projectName }}</h3>
-
-          <div class="project-capacity">
-            <div>
-              <span>Required</span>
-              <strong>{{ project.requiredCapacity }}%</strong>
+              <p-tag
+                [value]="getStaffingLabel(project.staffingStatus)"
+                [severity]="getStaffingSeverity(project.staffingStatus)"
+              />
             </div>
 
-            <div>
-              <span>Allocated</span>
-              <strong>{{ project.allocatedCapacity }}%</strong>
+            <h3>
+              <a class="project-link" [routerLink]="['/projects', project.projectId]">
+                {{ project.projectName }}
+              </a>
+            </h3>
+
+            <div class="project-capacity">
+              <div>
+                <span>Required</span>
+
+                <strong> {{ project.requiredCapacity }}% </strong>
+              </div>
+
+              <div>
+                <span>Allocated</span>
+
+                <strong> {{ project.allocatedCapacity }}% </strong>
+              </div>
+            </div>
+
+            <div class="project-risk">
+              @if (project.staffingStatus === 'UNDERSTAFFED') {
+                <i class="pi pi-exclamation-circle"></i>
+
+                <div>
+                  <strong class="current-shortage">
+                    Understaffed on the selected snapshot date
+                  </strong>
+
+                  @if (project.nextStaffingRiskDate) {
+                    <span class="risk-secondary">
+                      Additional upcoming shortage:
+                      {{ project.nextStaffingRiskDate | localDate }}
+                    </span>
+                  }
+                </div>
+              } @else if (project.nextStaffingRiskDate) {
+                <i class="pi pi-calendar-clock"></i>
+
+                <span>
+                  Next staffing risk from today:
+                  <strong>
+                    {{ project.nextStaffingRiskDate | localDate }}
+                  </strong>
+                </span>
+              } @else {
+                <i class="pi pi-check-circle"></i>
+
+                <span> No upcoming shortage identified </span>
+              }
             </div>
           </div>
+        } @empty {
+          <div class="empty-state">
+            <i class="pi pi-briefcase"></i>
 
-          <div class="project-risk">
-            <i class="pi pi-calendar-clock"></i>
-
-            @if (project.nextStaffingRiskDate) {
-              <span>
-                Next staffing risk:
-                <strong>
-                  {{ project.nextStaffingRiskDate | localDate }}
-                </strong>
-              </span>
-            } @else {
-              <span>No upcoming risk identified</span>
-            }
+            <p>No projects found for the selected snapshot date.</p>
           </div>
-        </div>
-      } @empty {
-        <div class="empty-state">
-          <i class="pi pi-briefcase"></i>
-          <p>No projects found for the selected date.</p>
+        }
+      </div>
+
+      @if (remainingProjectCount() > 0) {
+        <div class="project-list-footer">
+          <span>
+            Showing {{ displayedProjects().length }} of {{ projectStatuses().length }} projects.
+          </span>
+
+          <a routerLink="/projects">
+            Explore all projects
+            <i class="pi pi-arrow-right"></i>
+          </a>
         </div>
       }
-    </div>
+    }
   </section>
 
-  <!-- Staffing Gaps -->
+  <!-- STAFFING GAPS -->
   <section class="dashboard-section">
     <div class="section-heading">
       <div>
         <h2>Staffing Gaps</h2>
-        <p>Skill-wise resource shortages on the selected date</p>
+
+        <p>
+          Shows skill-wise staffing shortages for the selected Capacity Snapshot date,
+          {{ snapshotDateLabel() }}. A positive gap indicates additional capacity is required.
+        </p>
       </div>
     </div>
 
     <p-table
-      [value]="staffingGaps()"
+      [value]="positiveStaffingGaps()"
       [paginator]="true"
       [rows]="5"
       [rowsPerPageOptions]="[5, 10, 20]"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} staffing gaps"
       [tableStyle]="{ 'min-width': '650px' }"
-      styleClass="p-datatable-striped"
+      [paginatorDropdownAppendTo]="'body'"
     >
       <ng-template #header>
         <tr>
@@ -212,43 +300,56 @@
       <ng-template #body let-gap>
         <tr>
           <td>
-            <div class="table-primary">
+            <a class="table-primary project-link" [routerLink]="['/projects', gap.projectId]">
               {{ gap.projectName }}
-            </div>
-
-            <small class="table-secondary">
-              {{ gap.projectCode }}
-            </small>
+            </a>
           </td>
 
-          <td>{{ gap.skillName }}</td>
+          <td>
+            {{ gap.skillName }}
+          </td>
+
           <td>{{ gap.requiredCapacity }}%</td>
+
           <td>{{ gap.allocatedCapacity }}%</td>
 
           <td>
-            <p-tag [value]="gap.gapCapacity + '% shortage'" severity="danger" />
+            <p-tag
+              styleClass="shortage-tag"
+              [value]="gap.gapCapacity + '% shortage'"
+              severity="danger"
+            />
           </td>
         </tr>
       </ng-template>
 
       <ng-template #emptymessage>
         <tr>
-          <td colspan="5" class="text-center p-5">No staffing gaps found for the selected date.</td>
+          <td colspan="5">
+            <div class="table-empty-state">
+              No staffing gaps found for the selected snapshot date.
+            </div>
+          </td>
         </tr>
       </ng-template>
     </p-table>
   </section>
 
-  <!-- Upcoming Risks -->
+  <!-- UPCOMING STAFFING RISKS -->
   <section class="dashboard-section">
     <div class="section-heading">
       <div>
         <h2>Upcoming Staffing Risks</h2>
-        <p>Potential shortages requiring advance planning</p>
+
+        <p>
+          Shows future staffing shortages that arise after a period of sufficient coverage, within
+          the selected planning horizon starting today. Skills that remain continuously understaffed
+          may not appear here. This section is independent of the Capacity Snapshot date.
+        </p>
       </div>
 
       <div class="risk-filter">
-        <label for="riskHorizon">Planning Horizon</label>
+        <label for="riskHorizon"> Planning Horizon </label>
 
         <p-select
           inputId="riskHorizon"
@@ -261,14 +362,30 @@
       </div>
     </div>
 
+    @if (risksError()) {
+      <div class="dashboard-error">
+        <p-message severity="error" [text]="risksError()!" />
+
+        <p-button
+          label="Retry Risks"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="loadUpcomingRisks()"
+        />
+      </div>
+    }
+
     <p-table
       [value]="upcomingRisks()"
       [loading]="risksLoading()"
       [paginator]="true"
       [rows]="5"
       [rowsPerPageOptions]="[5, 10, 20]"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} risks"
       [tableStyle]="{ 'min-width': '650px' }"
-      styleClass="p-datatable-striped"
+      [paginatorDropdownAppendTo]="'body'"
     >
       <ng-template #header>
         <tr>
@@ -282,31 +399,37 @@
       <ng-template #body let-risk>
         <tr>
           <td>
-            <div class="table-primary">
+            <a class="table-primary project-link" [routerLink]="['/projects', risk.projectId]">
               {{ risk.projectName }}
-            </div>
-
-            <small class="table-secondary">
-              {{ risk.projectCode }}
-            </small>
+            </a>
           </td>
 
-          <td>{{ risk.skillName }}</td>
+          <td>
+            {{ risk.skillName }}
+          </td>
 
           <td>
             {{ risk.shortageDate | localDate }}
           </td>
 
           <td>
-            <p-tag [value]="risk.gapCapacity + '% shortage'" severity="warn" />
+            <p-tag
+              styleClass="shortage-tag"
+              [value]="risk.gapCapacity + '% shortage'"
+              severity="warn"
+            />
           </td>
         </tr>
       </ng-template>
 
       <ng-template #emptymessage>
         <tr>
-          <td colspan="4" class="text-center p-5">
-            No upcoming staffing risks within the selected horizon.
+          <td colspan="4">
+            <div class="table-empty-state">
+              No new staffing shortages identified within the selected planning horizon. Existing
+              shortages, if any, are reflected in Staffing Gaps for the selected Capacity Snapshot
+              date.
+            </div>
           </td>
         </tr>
       </ng-template>

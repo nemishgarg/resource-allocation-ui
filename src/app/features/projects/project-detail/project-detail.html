@@ -20,7 +20,7 @@
           />
         </div>
 
-        <p>View project information and resource requirements.</p>
+        <p>View project information, resource requirements, and staffing.</p>
       } @else {
         <h1>Project Details</h1>
       }
@@ -28,7 +28,7 @@
 
     @if (project(); as p) {
       <div class="header-actions">
-        @if (authService.isAdmin() || authService.isManager()) {
+        @if (canViewStaffing()) {
           <p-button
             label="View Allocations"
             icon="pi pi-users"
@@ -141,7 +141,7 @@
 
         <div class="summary-item">
           <span class="summary-label">Total Required Capacity</span>
-          <strong>{{ totalRequiredCapacity() }}%</strong>
+          <strong> {{ totalRequiredCapacity() }}% </strong>
         </div>
 
         <div class="summary-item">
@@ -195,7 +195,11 @@
 
           <div>
             <h2>Current Allocations</h2>
-            <p>Employee allocations active as of today, based on their assignment dates.</p>
+
+            <p>
+              Shows employee allocations active as of today. To view all project allocations,
+              including past and future assignments, use View Allocations at the top of this page.
+            </p>
           </div>
         </div>
 
@@ -262,7 +266,7 @@
                 @if (allocation.endDate) {
                   {{ allocation.endDate | localDate }}
                 } @else {
-                  <span class="muted-text">Open-ended</span>
+                  <span class="muted-text"> Open-ended </span>
                 }
               </td>
             </tr>
@@ -287,21 +291,15 @@
 
           <div>
             <h2>Current Staffing Coverage</h2>
-            <p>Skill-wise required and allocated capacity as of today.</p>
+
+            <p>
+              Shows required and allocated capacity for each skill as of today. A positive gap
+              indicates a staffing shortage.
+            </p>
           </div>
         </div>
 
-        @if (!isProjectActiveToday()) {
-          <p-message
-            severity="info"
-            text="Current staffing coverage is not applicable because this project is not active today."
-          />
-        } @else if (p.requirements.length === 0) {
-          <p-message
-            severity="info"
-            text="No resource requirements have been defined for this project."
-          />
-        } @else if (staffingError()) {
+        @if (staffingError() && isProjectActiveToday() && p.requirements.length > 0) {
           <div class="section-error">
             <p-message severity="error" [text]="staffingError()!" />
 
@@ -313,11 +311,20 @@
               (onClick)="loadStaffingGaps(p.id)"
             />
           </div>
-        } @else if (staffingLoading()) {
+        }
+
+        @if (staffingLoading() && isProjectActiveToday() && p.requirements.length > 0) {
           <p-skeleton height="3rem" />
           <p-skeleton height="3rem" styleClass="mt-3" />
         } @else {
-          <p-table [value]="staffingGaps()" [tableStyle]="{ 'min-width': '600px' }">
+          <p-table
+            [value]="
+              isProjectActiveToday() && p.requirements.length > 0 && !staffingError()
+                ? staffingGaps()
+                : []
+            "
+            [tableStyle]="{ 'min-width': '600px' }"
+          >
             <ng-template #header>
               <tr>
                 <th>Skill</th>
@@ -353,13 +360,128 @@
             <ng-template #emptymessage>
               <tr>
                 <td colspan="4">
-                  <div class="table-empty-state">No staffing coverage data available.</div>
+                  <div class="table-empty-state">
+                    @if (!isProjectActiveToday()) {
+                      Current staffing coverage is not applicable because this project is not active
+                      today.
+                    } @else if (p.requirements.length === 0) {
+                      No resource requirements have been defined for this project.
+                    } @else if (staffingError()) {
+                      Staffing coverage data could not be loaded.
+                    } @else {
+                      No staffing coverage data available.
+                    }
+                  </div>
                 </td>
               </tr>
             </ng-template>
           </p-table>
         }
       </div>
+
+      <!-- UPCOMING STAFFING RISKS -->
+      @if (canShowUpcomingRisks()) {
+        <div class="detail-card">
+          <div class="section-heading section-heading-with-action">
+            <div class="section-heading-content">
+              <div class="section-icon">
+                <i class="pi pi-exclamation-triangle"></i>
+              </div>
+
+              <div>
+                <h2>Upcoming Staffing Risks</h2>
+
+                <p>
+                  Shows future staffing shortages that arise after a period of sufficient coverage.
+                  Skills that remain continuously understaffed may not appear here.
+                </p>
+              </div>
+            </div>
+
+            <div class="risk-horizon">
+              <label for="projectRiskHorizon"> Planning Horizon </label>
+
+              <p-select
+                inputId="projectRiskHorizon"
+                [options]="horizonOptions"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="horizonDays()"
+                (ngModelChange)="onHorizonChange($event)"
+                [disabled]="risksLoading()"
+                appendTo="body"
+              />
+            </div>
+          </div>
+
+          @if (risksError()) {
+            <div class="section-error">
+              <p-message severity="error" [text]="risksError()!" />
+
+              <p-button
+                label="Retry"
+                icon="pi pi-refresh"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="loadUpcomingRisks(p.id)"
+              />
+            </div>
+          } @else {
+            <p-table
+              [value]="upcomingRisks()"
+              [loading]="risksLoading()"
+              [paginator]="true"
+              [rows]="5"
+              [rowsPerPageOptions]="[5, 10, 20]"
+              [showCurrentPageReport]="true"
+              currentPageReportTemplate="Showing {first} to {last} of {totalRecords} risks"
+              [paginatorDropdownAppendTo]="'body'"
+              [tableStyle]="{ 'min-width': '550px' }"
+            >
+              <ng-template #header>
+                <tr>
+                  <th>Skill</th>
+                  <th>Risk Date</th>
+                  <th>Expected Gap</th>
+                </tr>
+              </ng-template>
+
+              <ng-template #body let-risk>
+                <tr>
+                  <td>
+                    <span class="skill-name">
+                      {{ risk.skillName }}
+                    </span>
+                  </td>
+
+                  <td>
+                    {{ risk.shortageDate | localDate }}
+                  </td>
+
+                  <td>
+                    <p-tag
+                      styleClass="shortage-tag"
+                      [value]="risk.gapCapacity + '% shortage'"
+                      severity="warn"
+                    />
+                  </td>
+                </tr>
+              </ng-template>
+
+              <ng-template #emptymessage>
+                <tr>
+                  <td colspan="3">
+                    <div class="table-empty-state">
+                      No new staffing shortages identified within the selected planning horizon.
+                      Existing shortages, if any, are shown in Current Staffing Coverage.
+                    </div>
+                  </td>
+                </tr>
+              </ng-template>
+            </p-table>
+          }
+        </div>
+      }
     }
   }
 </section>

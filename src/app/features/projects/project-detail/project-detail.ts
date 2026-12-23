@@ -1,8 +1,8 @@
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
@@ -30,10 +30,12 @@ import {
 import { ProjectApiService } from '../project-api.service';
 import { ProjectDetailResponse } from '../project-form/project-form.models';
 import { ProjectStatus } from '../project.models';
+import { StaffingHealth } from '../project.models';
 
 @Component({
   selector: 'app-project-detail',
   imports: [
+    FormsModule,
     LocalDatePipe,
     DecimalPipe,
     RouterLink,
@@ -43,7 +45,6 @@ import { ProjectStatus } from '../project.models';
     MessageModule,
     SelectModule,
     TableModule,
-    FormsModule,
   ],
   templateUrl: './project-detail.html',
   styleUrl: './project-detail.scss',
@@ -163,6 +164,56 @@ export class ProjectDetail {
     );
   });
 
+  // Overall staffing health calculated from today's skill-wise coverage.
+
+  readonly staffingHealth = computed<StaffingHealth | null>(() => {
+    const project = this.project();
+
+    if (
+      !project ||
+      !this.canViewStaffing() ||
+      !this.isProjectActiveToday() ||
+      this.staffingLoading() ||
+      this.staffingError() !== null ||
+      project.requirements.length === 0
+    ) {
+      return null;
+    }
+
+    const gaps = this.staffingGaps();
+
+    if (gaps.length === 0) {
+      return null;
+    }
+
+    // Ensure every configured project skill has coverage data.
+    const requiredSkillIds = new Set(
+      project.requirements.map((requirement) => requirement.skillId),
+    );
+
+    const coveredSkillIds = new Set(gaps.map((gap) => gap.skillId));
+
+    if (
+      requiredSkillIds.size !== coveredSkillIds.size ||
+      [...requiredSkillIds].some((skillId) => !coveredSkillIds.has(skillId))
+    ) {
+      return null;
+    }
+
+    // A shortage in any required skill takes priority.
+    if (gaps.some((gap) => gap.allocatedCapacity < gap.requiredCapacity)) {
+      return 'UNDERSTAFFED';
+    }
+
+    // Check excess allocation separately because backend gap is
+    // clamped to zero for overstaffed skills.
+    if (gaps.some((gap) => gap.allocatedCapacity > gap.requiredCapacity)) {
+      return 'OVERSTAFFED';
+    }
+
+    return 'FULLY_STAFFED';
+  });
+
   constructor() {
     const projectId = Number(this.route.snapshot.paramMap.get('projectId'));
 
@@ -274,6 +325,9 @@ export class ProjectDetail {
     this.staffingLoading.set(true);
     this.staffingError.set(null);
 
+    // Clear previous coverage to avoid showing a stale health status.
+    this.staffingGaps.set([]);
+
     this.dashboardApi
       .getStaffingGaps(undefined, projectId, true)
       .pipe(finalize(() => this.staffingLoading.set(false)))
@@ -347,6 +401,23 @@ export class ProjectDetail {
     }
 
     this.router.navigate(['/projects', project.id, 'edit']);
+  }
+
+  getStaffingHealthSeverity(status: StaffingHealth): 'danger' | 'warn' | 'success' {
+    switch (status) {
+      case 'UNDERSTAFFED':
+        return 'danger';
+
+      case 'OVERSTAFFED':
+        return 'warn';
+
+      case 'FULLY_STAFFED':
+        return 'success';
+    }
+  }
+
+  getStaffingHealthLabel(status: StaffingHealth): string {
+    return status.replaceAll('_', ' ');
   }
 
   getStatusSeverity(status: ProjectStatus): 'info' | 'success' | 'secondary' | 'danger' {

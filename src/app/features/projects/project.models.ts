@@ -1,5 +1,7 @@
 export type ProjectStatus = 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED';
 
+export type StaffingHealth = 'UNDERSTAFFED' | 'OVERSTAFFED' | 'FULLY_STAFFED';
+
 export interface ProjectListResponse {
   id: number;
   projectCode: string;

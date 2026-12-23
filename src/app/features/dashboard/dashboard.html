@@ -160,6 +160,7 @@
 
       <p-button
         label="View All Projects"
+        icon="pi pi-briefcase"
         severity="secondary"
         [outlined]="true"
         styleClass="view-all-projects-button"
@@ -250,16 +251,14 @@
       </div>
 
       @if (remainingProjectCount() > 0) {
-        <div class="project-list-footer">
-          <span>
-            Showing {{ displayedProjects().length }} of {{ projectStatuses().length }} projects.
-          </span>
-
-          <a routerLink="/projects">
-            Explore all projects
-            <i class="pi pi-arrow-right"></i>
-          </a>
-        </div>
+        @if (remainingProjectCount() > 0) {
+          <div class="project-list-footer">
+            <span>
+              Showing {{ displayedProjects().length }} of {{ projectStatuses().length }} projects.
+              Use <strong>View All Projects</strong> above to see the complete list.
+            </span>
+          </div>
+        }
       }
     }
   </section>

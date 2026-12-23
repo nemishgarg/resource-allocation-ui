@@ -363,33 +363,12 @@
 }
 
 .project-list-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
   margin-top: 0.85rem;
   padding: 0.5rem 0.25rem;
   color: var(--p-text-muted-color);
   font-size: 0.775rem;
-
-  a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    color: var(--p-primary-color);
-    font-weight: 600;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--p-primary-color);
-      outline-offset: 3px;
-      border-radius: 2px;
-    }
-  }
+  line-height: 1.5;
+  text-align: center;
 }
 
 /* DASHBOARD TABLES */

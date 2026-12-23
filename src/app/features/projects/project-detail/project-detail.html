@@ -31,7 +31,7 @@
         @if (canViewStaffing()) {
           <p-button
             label="View Allocations"
-            icon="pi pi-users"
+            icon="pi pi-calendar"
             severity="secondary"
             [outlined]="true"
             [routerLink]="['/allocations']"
@@ -141,7 +141,7 @@
 
         <div class="summary-item">
           <span class="summary-label">Total Required Capacity</span>
-          <strong> {{ totalRequiredCapacity() }}% </strong>
+          <strong>{{ totalRequiredCapacity() }}%</strong>
         </div>
 
         <div class="summary-item">
@@ -198,7 +198,8 @@
 
             <p>
               Shows employee allocations active as of today. To view all project allocations,
-              including past and future assignments, use View Allocations at the top of this page.
+              including past and future assignments, use <strong>View Allocations</strong> at the
+              top of this page.
             </p>
           </div>
         </div>
@@ -284,19 +285,28 @@
 
       <!-- CURRENT STAFFING COVERAGE -->
       <div class="detail-card">
-        <div class="section-heading">
-          <div class="section-icon">
-            <i class="pi pi-chart-bar"></i>
+        <div class="section-heading section-heading-with-action">
+          <div class="section-heading-content">
+            <div class="section-icon">
+              <i class="pi pi-chart-bar"></i>
+            </div>
+
+            <div>
+              <h2>Current Staffing Coverage</h2>
+
+              <p>
+                Shows required and allocated capacity for each skill as of today. A positive gap
+                indicates a staffing shortage.
+              </p>
+            </div>
           </div>
 
-          <div>
-            <h2>Current Staffing Coverage</h2>
-
-            <p>
-              Shows required and allocated capacity for each skill as of today. A positive gap
-              indicates a staffing shortage.
-            </p>
-          </div>
+          @if (staffingHealth(); as health) {
+            <p-tag
+              [value]="getStaffingHealthLabel(health)"
+              [severity]="getStaffingHealthSeverity(health)"
+            />
+          }
         </div>
 
         @if (staffingError() && isProjectActiveToday() && p.requirements.length > 0) {
@@ -335,7 +345,7 @@
             </ng-template>
 
             <ng-template #body let-gap>
-              <tr [class.staffing-healthy]="gap.gapCapacity === 0">
+              <tr [class.staffing-healthy]="gap.allocatedCapacity === gap.requiredCapacity">
                 <td>
                   <span class="skill-name">
                     {{ gap.skillName }}
@@ -349,7 +359,7 @@
                 <td>
                   <span
                     [class.staffing-gap-value]="gap.gapCapacity > 0"
-                    [class.staffing-zero-gap]="gap.gapCapacity === 0"
+                    [class.staffing-zero-gap]="gap.allocatedCapacity === gap.requiredCapacity"
                   >
                     {{ gap.gapCapacity }}%
                   </span>
